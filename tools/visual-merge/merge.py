@@ -2,6 +2,8 @@
 
     python merge.py <plugin snapshot> <profile> <survey.json> <ids.json> <out> <visuals.txt> <load before this plugin>
 
+<visuals.txt> may name IronManVisuals.esp itself: then the other plugins are added to it and its numbers stay.
+
 Takes every new record, and every changed record whose version here is the one the game uses. Nothing is left out for its
 type, except that world and cell edits stop the build: those mods come later. Writes the plugin, ids.tsv and report.json.
 ids.json keeps the numbers the same from one build to the next; never edit or delete it.
@@ -18,10 +20,16 @@ FIRST_BLOCK = 0x400                # numbers from 400000, clear of IronManGuns.e
 WORLD = {"CELL", "WRLD", "REFR", "ACHR", "LAND", "NAVM", "NAVI", "PGRE", "PHZD"}
 # Links of the types that the gun merge never met.
 links._whole.update({"HDPT": set("HNAM TNAM CNAM RNAM".split()), "LTEX": set("TNAM MNAM GNAM".split()), "SCOL": {"ONAM"}})
+links._whole.update({"ASPC": {"RDAT"}, "REGN": {"RDMO", "WNAM"}, "SOUN": {"SDSC"}, "WTHR": set("GNAM MNAM NNAM IMSP WGDR".split())})
+links.FIXED.update({"CLMT WLST": ((0, 8), 12), "REGN RDSA": ((0,), 12), "REGN RDWT": ((0, 8), 12), "RFCT DATA": ((0, 4), 0),
+                    "WTHR SNAM": ((0,), 0), "WTHR UNAM": ((0, 8, 16), 0)})
 # Types whose links links.py knows. Another type is only taken when none of its master numbers change.
-KNOWN = set("HDPT LTEX GRAS TXST MSWP ALCH IPCT IPDS ARMO ARMA QUST OMOD ACTI AACT GMST SCOL ADDN".split())
+KNOWN = set("""HDPT LTEX GRAS TXST MSWP ALCH IPCT IPDS ARMO ARMA QUST OMOD ACTI AACT GMST SCOL ADDN
+ASPC REGN SOUN WTHR CLMT RFCT SPEL MGEF NPC_ LVLN NOTE TERM FLST SNDR SNCT COBJ KYWD GLOB STAT SPGD PACK PERK LCTN MESG ARTO ENCH IMGS
+GDRY LGTM""".split())
 ORDER = """GMST KYWD AACT TXST GLOB HDPT ACTI ARMO LTEX MISC STAT SCOL GRAS WEAP ALCH PROJ HAZD ARMA LIGH IMGS LGTM IPCT IPDS WTHR REGN
-QUST IDLE RACE SNDR EFSH EXPL SPGD GDRY RFCT OMOD MSWP ADDN""".split()
+QUST IDLE RACE SNDR EFSH EXPL SPGD GDRY RFCT OMOD MSWP ADDN
+MGEF SPEL ENCH NPC_ LVLN NOTE TERM PACK FLST PERK LCTN MESG ARTO SNCT COBJ SOUN ASPC CLMT""".split()
 
 
 def chosen(db, sources):
@@ -47,16 +55,22 @@ def main():
     before = before.lower()
     for n in db.order:                                    # a plugin that stays may not need one that goes
         need = {m.lower() for m in db.p[n].masters} & sources
-        assert n in sources or not need, (n, need)
+        if need and n not in sources:
+            print("relink afterwards:", n, sorted(need))
     assert not [n for n in sources if db.p[n].flags & 0x80], "a plugin with its text in separate files"
     keep, lost = chosen(db, sources)
     for key, (n, r) in keep.items():
         assert r.sig.decode() not in WORLD, (n, r.sig, key)
-        for other, _ in db.ver[key]:                      # what we beat now has to load before us, and we before what beats us
+        for other, _ in db.ver[key]:
+            if key[0] in sources and db.pos[other] >= db.pos[before]:
+                continue                                  # a later change to a record of ours stays a change
+                                                          # what we beat now has to load before us, and we before what beats us
             assert other in sources or other in db.dev or db.pos[other] < db.pos[before], (key, other)
 
     ids = json.load(open(idfile)) if os.path.exists(idfile) else {}
     def number(k):
+        if k[0] == NAME.lower():
+            return k[1]
         block = f"{k[0]}|{k[1] >> 12:X}"
         if block not in ids:
             ids[block] = max(ids.values(), default=FIRST_BLOCK - 1) + 1
@@ -121,7 +135,7 @@ def main():
         for k in sorted(keep):
             if k[0] in sources:
                 f.write(f"{db.p[k[0]].name}\t{k[1]:06X}\t{number(k):06X}\t{keep[k][1].sig.decode()}\t{keep[k][1].edid}\n")
-    report = dict(guns=sorted(sources), empty=[], masters=masters, records=len(keep), before=before, lost=lost,
+    report = dict(guns=sorted(sources - {NAME.lower()}), empty=[], masters=masters, records=len(keep), before=before, lost=lost,
                   types=collections.Counter(f"{'new' if k[0] in sources else 'changed'} {r.sig.decode()}" for k, (n, r) in keep.items()))
     json.dump(report, open(Path(out, "report.json"), "w"), indent=1)
     print(len(keep), "records, masters", masters)

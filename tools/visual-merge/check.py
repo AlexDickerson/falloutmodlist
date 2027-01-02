@@ -29,6 +29,8 @@ for key, versions in db.ver.items():
     if not any(n in sources for n, _ in versions):
         continue
     winner = db.win(key)
+    if key[0] in sources:                                 # others may change a record of ours later: compare our last version
+        winner = [v for v in versions if v[0] in sources][-1]
     here = mine.get(ids.get(key, key))
     if winner is None or winner[0] not in sources:
         rest = [v for v in versions if v[0] not in sources and v[0] not in db.dev]
