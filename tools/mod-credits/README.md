@@ -8,6 +8,7 @@ python build.py <IronManOutfits.esp> --parts <IronManShared*.esp> ... --sources 
 
 It takes the plugins and their Nexus IDs from `modlist/`, and asks the Nexus for each mod's name and author (no key needed). Run it again after adding a gear mod or rebuilding the outfits or shared attachments.
 
+- The merged guns are credited by blocks of numbers, from `guns/sources.tsv` and `guns/gun-mods.tsv`.
 - `extra.csv` holds plugins that are newer than the snapshot in `modlist/`. Remove its lines once the snapshot is refreshed.
 - It prints the plugins without a Nexus mod. Today those are our own and the empty plugins of the merged asset mods.
 - `AUTHORS` in the script separates names where a mod page runs them together. Pages that say "Me" get the uploader's name.

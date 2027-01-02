@@ -32,7 +32,7 @@ python repo.py <work folder>/merge --write
 
 ## Things to know
 
-- An archive loads only when a plugin of the same name does. A mod with its own archive keeps an empty plugin of that name, or its archive has to be repacked.
+- An archive loads when a plugin of the same name does, or when the game's INI names it. `package.py` makes empty plugins for the first way; the list has since moved to the second, see [guns](../../guns).
 - Merged IDs are a block of 4096 per source, then the old last three digits.
 - The merged plugin loads before the first of our plugins that uses it. `SelectFire.esp` has to move up in front of it.
 - "(personal)" and "(dev only)" mods never decide what goes into the merged plugin.
