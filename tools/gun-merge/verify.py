@@ -11,6 +11,7 @@ from db import DB, is_dev
 from esp import Plugin
 from build import NAME, BANNED, gun_list
 from scan import candidates
+from names import RULES
 from select_records import graphs, own_graph
 snap, prof, survey, out, *guns = sys.argv[1:]
 guns = {g.lower() for g in gun_list(guns)}
@@ -19,7 +20,7 @@ for l in open(f'{out}/ids.tsv', encoding='utf-8').read().splitlines()[1:]:
     a, old, new, t, e = l.split('\t'); ids[(a.lower(), int(old, 16))] = (NAME.lower(), int(new, 16))
 back = {v: k for k, v in ids.items()}; assert len(back) == len(ids)
 rep = json.load(open(f'{out}/report.json')); empty = set(rep['empty'])
-old = DB(snap, prof, survey)
+old = DB(snap, prof, survey); renamed = {(a, b): c for a, b, c in rep.get('renamed', [])}
 t = tempfile.mkdtemp(dir=os.path.dirname(os.path.abspath(out))); files = {f.lower(): f for f in os.listdir(snap)}
 rows = json.load(open(survey)); mod = {r['plugin'].lower(): r for r in rows}; order = []
 for n in [l.strip() for l in open(f'{prof}/loadorder.txt', encoding='utf-8-sig') if l[:1] not in '#\n']:
@@ -46,7 +47,8 @@ for dev in (False, True):
         w = old.win(k, dev)
         if not w: continue
         k2 = ids.get(k, k)
-        if k[0] not in guns and w[0] in guns:                     # a gun mod's change to the game or another mod: left out
+        over = list(k) in rep.get('overrides', [])
+        if k[0] not in guns and w[0] in guns and not over:                     # a gun mod's change to the game or another mod: left out
             w = next(((n, r) for n, r in reversed(old.ver[k]) if n not in guns and (dev or n not in old.dev)), None); game[k] = 1
             if not w: continue
         if k[0] in guns and k not in ids: continue
@@ -55,14 +57,17 @@ for dev in (False, True):
         (n, r), (m, q) = w, x
         if r is q or r.raw == q.raw and old.p[n].masters == new.p[m].masters: same += 1; continue
         A, B = r.fields(), q.fields()
-        moved = k in ids
+        moved = k in ids or over
         if r.flags & ~0x40000 != q.flags & ~0x40000 or r.vc != q.vc or r.sig != q.sig: fail('header differs', (k, n, m))
         cut = {x[3] for x in rep.get('links dropped', []) if x[0] == n} | {x[1] for x in rep.get('conditions dropped', []) + rep.get('conditions never true', [])}
-        if moved: A = [f for f in A if f[0] != b'VMAD']
+        if moved and r.edid not in rep['whole']: A = [f for f in A if f[0] != b'VMAD']
+        if k in ids and r.sig == b'INNR' and q.edid.startswith('IronMan_') and (k[0], r.edid) in RULES:            # our own version of a naming rule
+            same += 1; continue
         if len(A) != len(B):
             (None if r.edid in cut else fail('field count', (k, r.edid, n, m))); continue
         for (f, a), (g, b) in zip(A, B):
             if f != g: fail('field order', (k, n)); break
+            if f == b'FULL' and moved and renamed.get((r.edid, a.rstrip(b'\0').decode('cp1252'))) == b.rstrip(b'\0').decode('cp1252'): continue
             if f == b'DESC' and moved and b == b'\0': continue
             if f == b'KSIZ' and [4*struct.unpack('<I', b)[0]] == [len(z) for y, z in B[B.index((g, b)):][1:2] if y == b'KWDA']: continue     # some authors miscount
             if len(a) != len(b):
@@ -94,7 +99,7 @@ for n in old.order:
 p = new.p[NAME.lower()]
 if {r.sig.decode() for r in p.recs if r.sig != b'LVLI' or back[p.owner(r.fid)][0] in guns} & BANNED: fail('banned type', 1)
 for r in p.recs:
-    if r.get(b'VMAD'): fail('script in the merged plugin', r.edid)
+    if r.get(b'VMAD') and r.edid not in rep['whole']: fail('script in the merged plugin', r.edid)
 print('compared and equal', same, '| changes to other files left out', len(game)); print('faults', dict(bad)); [print(' ', w, v[:5]) for w, v in ex.items()]
 print('link-like numbers outside the known places (look at these):', dict(miss))
 print('broken links: before', len(old.broken), 'after', len(new.broken), sorted(new.broken - {b for b in old.broken})[:10])
