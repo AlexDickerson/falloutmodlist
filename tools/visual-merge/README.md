@@ -14,6 +14,7 @@ python names.py remap <work>/names-in <build> <work>/names-out
 python trial.py <MO2 folder> <profile> <work> <build> <ready>
 python xcheck.py before; python xcheck.py after      # xEdit's own error check, needs a heavy slot
 python install_trial.py <MO2 folder> <ready>         # adds two mods and a profile, changes nothing else
+python install.py <MO2 folder> <sources folder> <backup folder>        # preview; --do installs in New Features and AI Tests
 ```
 
 `visuals.txt` lists the merged plugins. To find out whether any file of the list changes, compare the profiles with archive-conflicts.
