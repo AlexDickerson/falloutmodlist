@@ -627,11 +627,11 @@ IronManGuns.esp|187002|9.09
 IronManGuns.esp|18802C|7.50
 IronManGuns.esp|189F9C|7.55
 IronManGuns.esp|18AF99|3.00
-tumba_gunner_collection.esp|000947|9.09
-tumba_gunner_collection.esp|000948|9.09
-tumba_gunner_collection.esp|0009BA|10.10
-tumba_gunner_collection.esp|000A52|9.09
-tumba_gunner_collection.esp|000A53|9.09
+IronManArmor.esp|242947|9.09
+IronManArmor.esp|242948|9.09
+IronManArmor.esp|2429BA|10.10
+IronManArmor.esp|242A52|9.09
+IronManArmor.esp|242A53|9.09
 IronManGuns.esp|18C004|10.00
 IronManGuns.esp|18C085|10.00
 IronManGuns.esp|18CF9A|10.00

@@ -2,6 +2,8 @@ import sys
 from pathlib import Path
 import csv, json, struct
 import lists
+from build import Build
+from links import offsets
 from esp import Plugin, pack_fields
 
 
@@ -106,3 +108,17 @@ def test_guns_and_armor_get_their_own_names_and_numbers():
         return out.stdout.split()
     assert ask('guns') == ['IronManGuns.esp', '1', 'False']
     assert ask('armor') == ['IronManArmor.esp', str(0x200), 'True']
+
+
+def test_body_part_links_are_found_off_the_four_byte_grid():
+    v = bytearray(101); struct.pack_into('<I', v, 66, 0x36D4B); v[72:76] = b'\x00\x00\x03\x00'      # a health value and three plain counts
+    o = offsets('BPTD', 'BPND', bytes(v))
+    assert 66 in o and not {72, 73, 74, 75} & set(o) and max(o) + 4 <= len(v)
+
+
+def test_unknown_types_block_only_when_a_master_moves(tmp_path):
+    from types import SimpleNamespace as N
+    rec = N(sig=b'WTHR', edid='W', fields=lambda: [(b'NAM0', struct.pack('<II', 0x02000801, 0x3F800000))])
+    p = N(recs=[rec], owner=lambda x: ('b.esp', x & 0xffffff)); s = N(d=N(field=lambda *a: [], ver={('b.esp', 0x801)}))
+    assert Build.shifted(s, p, {'WTHR'}, [2]) == [('W', 'NAM0', 0)]
+    assert Build.shifted(s, p, {'WTHR'}, [1]) == []

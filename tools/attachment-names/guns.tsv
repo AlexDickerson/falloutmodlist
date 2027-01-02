@@ -93,7 +93,7 @@ fallout4.esm	171B2B	Cryolator	Cryolator	West-Tek	nearest match	Gets a maker	West
 infiltratorsmg.esp	000F9A	[Fictional]22SMG	CS/LS6	Jianshe	its real maker, not one of ours	Keeps its name	CS/LS6
 ironmanguns.esp	171066	[Fictional]Skb_PersonalMinigun	CZ53 Personal Minigun	Rockwell	canon, Fallout 2	Gets a maker	Rockwell CZ53 Personal Minigun
 ironmanguns.esp	171F99	[Fictional]Skb_AvengerMinigun	CZ57 Avenger	Rockwell	canon, Fallout 2	Gets a maker	Rockwell CZ57 Avenger
-tumba_gunner_collection.esp	000948	Weap_Heavyshotgun_Unique_TGC	D-38 Shell Launcher		real gun of another maker, or a proper name	Keeps its name	D-38 Shell Launcher
+ironmanarmor.esp	242948	Weap_Heavyshotgun_Unique_TGC	D-38 Shell Launcher		real gun of another maker, or a proper name	Keeps its name	D-38 Shell Launcher
 ironmanguns.esp	0BE978	EG7L_Damaged	Damaged EG-7L		homemade, creature or special	No maker	Damaged EG-7L
 d50ae.esp	000800	WPND50AE	Deagle .50 AE	IWI	its real maker	New name	IWI Deagle .50 AE
 dlccoast.esm	00848E	DLC03VRBeam	Decoder Beam		homemade, creature or special	No maker	Decoder Beam
@@ -153,7 +153,7 @@ ironmanguns.esp	146F9A	[Fictional]RocketRifle	Handmade Rocket Rifle		homemade, c
 cwmakeshiftscoutrifle.esp	000007	[Fictional]00CWMakeScout	Handmade Scout Rifle		homemade, creature or special	No maker	Handmade Scout Rifle
 ironmanguns.esp	0A3004	[Fictional]00DakBORZ	Handmade SMG		homemade, creature or special	No maker	Handmade SMG
 dlccoast.esm	010B81	DLC03_HarpoonGun	Harpoon Gun		homemade, creature or special	No maker	Harpoon Gun
-tumba_gunner_collection.esp	000947	Weap_Heavyshotgun_TGC	Heavy Shotgun	Heckler & Koch	likely: the CAWS is in Fallout 2	New name	HK CAWS
+ironmanarmor.esp	242947	Weap_Heavyshotgun_TGC	Heavy Shotgun	Heckler & Koch	likely: the CAWS is in Fallout 2	New name	HK CAWS
 ironmanguns.esp	0E2F99	G11	HK G11	Heckler & Koch	already in its name	Keeps its maker	HK G11
 ironmanguns.esp	0C3081	WPN_G28	HK G28	Heckler & Koch	already in its name	Keeps its maker	HK G28
 ironmanguns.esp	0E3F99	G3F	HK G3	Heckler & Koch	already in its name	Keeps its maker	HK G3
@@ -260,7 +260,7 @@ combatrifleattachment+weaponryexpansion.esp	00012F	Spadey01Olympus	Olympus	Winch
 dlcnukaworld.esm	00A6C0	DLC04_PaddleBall	Paddle Ball		homemade, creature or special	No maker	Paddle Ball
 combatrifleattachment+weaponryexpansion.esp	000172	Spadey01ParaSocialRifle	Para-Social Rifle	Winchester	built on the combat rifle, which shares its frame with Winchester's combat shotgun	Gets a maker	Winchester Para-Social Rifle
 combatrifleattachment+weaponryexpansion.esp	000064	Spadey01ParatrooperRifle	Paratrooper Rifle	Winchester	guess: please check	New name	Winchester Model 100 Paratrooper
-tumba_gunner_collection.esp	000A53	Weap_Pyrolator_Unique_TGC	Perdition		real gun of another maker, or a proper name	Keeps its name	Perdition
+ironmanarmor.esp	242A53	Weap_Pyrolator_Unique_TGC	Perdition		real gun of another maker, or a proper name	Keeps its name	Perdition
 ironmanguns.esp	176002	Spadey01_AntiMaterielRifle	PGM Hecate II	PGM Precision	its real maker, not one of ours	Keeps its maker	PGM Hecate II
 dakrevolverrifle.esp	00000B	[Fictional]00DakRevolverRifle	Pieper M1893	Pieper	its real maker, not one of ours	Keeps its maker	Pieper M1893
 fallout4.esm	024F55	PipeGun	Pipe		homemade, creature or special	No maker	Pipe
@@ -282,7 +282,7 @@ combatrifleattachment+weaponryexpansion.esp	000150	Spadey01PrototypePCR	Prototyp
 fallout4.esm	221235	RailwayRifle_Fake	Prototype Railway Rifle		homemade, creature or special	No maker	Prototype Railway Rifle
 ironmanguns.esp	0A1F99	00Dak20mm	PTRD-41	Soviet state arsenals	its real maker, not one of ours	Keeps its name	PTRD-41
 t6m_pumpshotgunv2.esp	000060	[Fictional]T6M_PumpGun	Pump Shotgun	Winchester	likely: real gun it resembles	New name	Winchester Model 1897
-tumba_gunner_collection.esp	000A52	Weap_Pyrolator_TGC	Pyrolator	West-Tek	nearest match	Gets a maker	West-Tek Pyrolator
+ironmanarmor.esp	242A52	Weap_Pyrolator_TGC	Pyrolator	West-Tek	nearest match	Gets a maker	West-Tek Pyrolator
 dlcnukaworld.esm	044C67	DLC04Bot_Weap_ThirstZapperQuantumLeft	Quantum Thirst Zapper		homemade, creature or special	No maker	Quantum Thirst Zapper
 dlcnukaworld.esm	02020A	DLC04BotThirstZapperQuantumLeft	Quantum Thirst Zapper		homemade, creature or special	No maker	Quantum Thirst Zapper
 dlcnukaworld.esm	020209	DLC04BotThirstZapperQuantumRight	Quantum Thirst Zapper		homemade, creature or special	No maker	Quantum Thirst Zapper
@@ -333,7 +333,7 @@ ironmanguns.esp	17A800	Sten	Sten Mk II	Enfield	its real maker, not one of ours	K
 ironmanguns.esp	060FBF	CombinedArms_SteyrAUG	Steyr AUG	Steyr	already in its name	Keeps its maker	Steyr AUG
 ironmanguns.esp	049FAD	WPNAUGA1	Steyr AUG A1	Steyr	already in its name	Keeps its maker	Steyr AUG A1
 fallout4.esm	15B043	SubmachineGun	Submachine Gun	Colt	likely: real gun it resembles	New name	Colt M1928A1 Thompson
-tumba_gunner_collection.esp	0009BA	Weap_HuntingRifle_GhillieUnique_TGC	Sudden Death		real gun of another maker, or a proper name	Keeps its name	Sudden Death
+ironmanarmor.esp	2429BA	Weap_HuntingRifle_GhillieUnique_TGC	Sudden Death		real gun of another maker, or a proper name	Keeps its name	Sudden Death
 ironmanguns.esp	17E800	SuomiPP	Suomi KP-31	Tikkakoski	its real maker, not one of ours	Keeps its maker	Suomi KP-31
 ironmanguns.esp	0A2001	[Fictional]00Dak4570	Super Comanche		real gun of another maker, or a proper name	Keeps its name	Super Comanche
 ironmanguns.esp	07D60D	CombinedArms_SV-98	SV-98	Izhmash	Russian maker of the Kalashnikov rifles	Gets a maker	Izhmash SV-98

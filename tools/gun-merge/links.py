@@ -23,6 +23,7 @@ WHOLE = {
 }
 # Fixed places inside a field: type+field -> (offsets, step). A step repeats them to the end of the field.
 FIXED = {
+ 'BPTD BPND': ((4, 8, 16, 20, 52, 56, 66, 79, 83, 87, 91), 0),
  'ENCH ENIT': ((28, 32), 0), 'SPEL SPIT': ((32,), 0), 'ALCH ENIT': ((8, 16), 0), 'AMMO DNAM': ((0,), 0), 'DMGT DNAM': ((0, 4), 8), 'ECZN DATA': ((0, 4), 0),
  'EXPL DATA': ((0, 4, 8, 12, 16, 20), 0), 'FACT XNAM': ((0,), 0), 'FACT PLVD': ((4,), 0), 'FACT CRVA': ((), 0), 'HAZD DNAM': ((24, 28, 32, 36), 0), 'IDLE ANAM': ((0, 4), 0), 'IPDS PNAM': ((0, 4), 0),
  'QUST ALLA': ((0,), 0), 'PERK EPFD': ((0,), 0), 'KSSM RNAM': ((4,), 0), 'LVLI LVLO': ((4,), 0), 'LVLN LVLO': ((4,), 0), 'LVLI LLKC': ((0,), 8), 'LVLN LLKC': ((0,), 8),

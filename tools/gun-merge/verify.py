@@ -46,7 +46,8 @@ for dev in (False, True):
         w = old.win(k, dev)
         if not w: continue
         k2 = ids.get(k, k)
-        if k[0] not in guns and w[0] in guns:                     # a gun mod's change to the game or another mod: left out
+        over = list(k) in rep.get('overrides', [])
+        if k[0] not in guns and w[0] in guns and not over:                     # a gun mod's change to the game or another mod: left out
             w = next(((n, r) for n, r in reversed(old.ver[k]) if n not in guns and (dev or n not in old.dev)), None); game[k] = 1
             if not w: continue
         if k[0] in guns and k not in ids: continue
@@ -55,7 +56,7 @@ for dev in (False, True):
         (n, r), (m, q) = w, x
         if r is q or r.raw == q.raw and old.p[n].masters == new.p[m].masters: same += 1; continue
         A, B = r.fields(), q.fields()
-        moved = k in ids
+        moved = k in ids or over
         if r.flags & ~0x40000 != q.flags & ~0x40000 or r.vc != q.vc or r.sig != q.sig: fail('header differs', (k, n, m))
         cut = {x[3] for x in rep.get('links dropped', []) if x[0] == n} | {x[1] for x in rep.get('conditions dropped', []) + rep.get('conditions never true', [])}
         if moved and r.edid not in rep['whole']: A = [f for f in A if f[0] != b'VMAD']

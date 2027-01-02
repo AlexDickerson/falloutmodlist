@@ -39,7 +39,7 @@ cwmakeshiftscoutrifle.esp|000027|bolt|Quincy's Last Stand
 IronManGuns.esp|144F99|bolt|Remington 700
 IronManGuns.esp|0B3005|bolt|Rolling Block Rifle
 IronManGuns.esp|183804|bolt|Springfield model 1910
-tumba_gunner_collection.esp|0009BA|bolt|Sudden Death
+IronManArmor.esp|2429BA|bolt|Sudden Death
 IronManGuns.esp|07D60D|bolt|SV-98
 IronManGuns.esp|1865DF|bolt|Telefrag Rifle
 IronManGuns.esp|176087|bolt|The Classic
@@ -326,7 +326,7 @@ IronManGuns.esp|0986D6|shotgun|Fire Hazard
 IronManGuns.esp|0E1F9F|shotgun|Fostech Origin 12
 IronManGuns.esp|17C8AD|shotgun|Friendly to the Lore
 IronManGuns.esp|0A0099|shotgun|Frontier Justice
-tumba_gunner_collection.esp|000947|shotgun|Heavy Shotgun
+IronManArmor.esp|242947|shotgun|Heavy Shotgun
 IronManGuns.esp|0AAE54|shotgun|Highwayman Handcannon
 IronManGuns.esp|17083E|shotgun|Holy Sjogren Inertia
 IronManGuns.esp|08D291|shotgun|Hypocratic Oath

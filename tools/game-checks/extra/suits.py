@@ -39,8 +39,8 @@ WOODLAND = ["CombatArmor_Fatigues_Woodland Camo", "CombatArmor_Left Leg_Minuteme
 SHORT_COAT, OFFICER = ["BoSReconArmor_Coat_Short Coat"], ["BoSReconArmor_Color_Officer"]
 OPEN_JACKET = ["IEXExpeditionSuit_Jacket_Open Jacket", "IEXExpeditionSuit_T-Shirt_T-Shirt", "IEXExpeditionSuit_Color_Modern Institute", "IEXExpeditionSuit_Belt_Belt"]
 HEAVY_LEATHER_OUTFIT = "IronManOutfits.esp", "00080E"
-CROSS = "CROSS_BrotherhoodRecon.esp"
-LAMP, MIC, CANISTERS = "0008DF", "0008E7", "000908"      # the mod's own attachments, which fit what a choice opens
+CROSS = "IronManArmor.esp"
+LAMP, MIC, CANISTERS = "2028DF", "2028E7", "202908"      # the mod's own attachments, which fit what a choice opens
 LONG_HAIR = [("cait", ("Fallout4.esm", "079249")), ("piper", ("Fallout4.esm", "002F1E"))]
 faulty = {"parts": False}
 

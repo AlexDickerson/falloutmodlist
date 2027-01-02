@@ -345,7 +345,7 @@ def test_a_file_that_borrows_from_another(my_file):
 def test_the_series_of_pictures(my_file):
     import pictures
     gun = {"item": "pos-forward", "subject": "M1 Garand (.30-06)", "gun": ["IronManGuns.esp", "111F99"], "poses": ["hip", "aimed"]}
-    helmet = {"item": "preview-face-2", "subject": "Helmet", "preview": ["f3metalarmor.esp", "000F9A"]}
+    helmet = {"item": "preview-face-2", "subject": "Helmet", "preview": ["ironmanarmor.esp", "217F9A"]}
     assert pictures.read_series([gun, helmet]) == ["pos-forward--m1-garand-.30-06--hip.jpg", "pos-forward--m1-garand-.30-06--aimed.jpg", "preview-face-2--helmet--preview.jpg"]
     for wrong in ([gun, gun], [{**gun, "poses": ["sideways"]}], [{**gun, "scope": 1}], [{"item": "x", "subject": "nothing"}]):
         with pytest.raises(ValueError):

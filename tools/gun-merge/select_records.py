@@ -1,7 +1,7 @@
 """Pick the records a gun needs to load, show, move and sound right. Everything else stays behind."""
 import collections, struct
 from links import offsets
-from kind import ARMOR, ROOT, FUNCTIONS, FUNCTION_TYPES
+from kind import ARMOR, ROOT, FUNCTIONS, FUNCTION_TYPES, GAME_GEAR, OVERRIDES
 
 # Followed when a needed record points at one.
 ASSET = set('''KYWD MSWP SNDR SNCT SOPM STAT MSTT PROJ EXPL LIGH IPDS IPCT TXST AMDL ZOOM IMAD IMGS EFSH ADDN TRNS STAG
@@ -62,12 +62,14 @@ class Select:
             if not w: continue
             s.keep[k] = w; s.why[k] = y
             n, r = w; t = r.sig.decode()
+            if (k[0], s.db.edid(k)) in FUNCTIONS: s.whole.add(k)
             for i, f, o, q in s.db.links(n, r):
                 if not s.movable(q): continue
                 u = s.type(q)
                 if u is None: continue
                 if k in s.whole and u in FUNCTION_TYPES or u == 'ENCH' and (q[0], s.db.edid(q)) in FUNCTIONS:
                     s.whole.add(q); todo.append((q, k)); continue
+                if k in s.whole and f == 'VMAD' and u in ASSET: todo.append((q, k)); continue
                 ours = u == 'INNR' and s.db.win(q)[0] not in s.guns          # our own naming rules stay
                 if f == 'CTDA' and u == 'KYWD' and t in ('SNDR', 'IDLE') or u == 'LVLI' and t in ('WEAP', 'LVLI') and q[0] not in s.guns:
                     todo.append((q, k)); continue                                # our own ammo lists for robot guns
@@ -86,7 +88,7 @@ class Select:
             grown = False
             for p in list(points):
                 for k, target, loose in s.parts.get(p, ()):
-                    if k in done or not target & kw: continue
+                    if k in done or not (target & kw or ARMOR and not target): continue      # an armor part without a target fits all
                     if not (k in built or loose or any(s.usable(c) for c in s.recipes.get(k, ()))): continue
                     done.add(k); fit.append(k); grown = True
                     m, o = db.win(k)
@@ -94,15 +96,30 @@ class Select:
                     d = o.get(b'DATA'); c = struct.unpack_from('<I', d, 20)[0]
                     for _, f, at, q in db.links(m, o):
                         if f == 'DATA' and 24 <= at < 24 + 4*c: points.add(q)
+        s.part_recipes(fit)
+        return fit
+    def part_recipes(s, fit):
+        db = s.db
         for k in fit:
             cs = s.recipes.get(k, ()); alive = [c for c in cs if not s.dead(c)]
             # a part that only a switch or a found magazine unlocked keeps one recipe, without that condition
             for c in alive or sorted(cs, key=lambda c: ('debug' in db.edid(c).lower(), c))[:1]:
                 if c[0] in s.guns: s.recipe(c, k)
-        return fit
+    def game_gear(s):
+        """Parts for the game's own gear, and the changes to that gear they need."""
+        fit = [k for p in s.parts.values() for k, target, loose in p if k[0] in GAME_GEAR and (loose or s.recipes.get(k))]
+        for k in fit: s.add(k, 'game gear')
+        s.part_recipes(fit)
+        s.over = {}
+        for m, owner, i in OVERRIDES:
+            k = owner, i
+            if m not in s.guns or s.db.win(k)[0] != m: continue           # one of our plugins has the last word
+            s.over[k] = s.db.win(k)
+            for _, f, o, q in s.db.links(*s.over[k]):
+                if s.movable(q): s.add(q, k)
     def roots(s):
         """The guns or armor to start from. Armor the player can't have counts only if something that stays uses it."""
-        db = s.db; mine = [k for k in db.ver if k[0] in s.guns and s.type(k) == ROOT]
+        db = s.db; mine = [k for k in db.ver if k[0] in s.guns and s.type(k) in ROOT]
         if not ARMOR: return mine
         used = set()
         for n in db.order:
@@ -150,6 +167,6 @@ class Select:
         used = set().union(*(graphs(r) for n, r in s.keep.values()))
         for k in db.ver:
             if k not in s.keep and k[0] in s.guns and db.win(k) and own_graph(db.win(k)[1]) in used: s.add(k, 'graph')
-        have = {k[0] for k, (n, r) in s.keep.items() if r.sig == ROOT.encode()}
+        have = {k[0] for k, (n, r) in s.keep.items() if r.sig.decode() in ROOT}
         for k in db.ver:
             if k not in s.keep and k[0] in have and k[0] in s.guns and s.type(k) in BY_NAME: s.add(k, 'by name')
