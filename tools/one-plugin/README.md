@@ -16,3 +16,7 @@ python verify.py links.tsv merged.tsv <output>/ids.tsv <plugin folder> <output>/
 - Mutagen 0.55 can't read our darkness weathers or the enemy animation races, so take those out of the copies it reads.
 - `verify.py` reports `links differ` for conditions whose value is a plain number. Their bytes are unchanged.
 - Test plugins are not combined. Their rooms' cells are left out.
+
+At install, point the text lists the DLLs read at the combined plugin (keeps a `.bak` of each):
+
+    python lists.py <ids.tsv> <list file>...
