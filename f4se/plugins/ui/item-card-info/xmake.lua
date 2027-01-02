@@ -1,0 +1,16 @@
+-- The text of the rows has no game dependency, so it is tested without the game.
+target("ItemCardInfoTests", function()
+    set_kind("binary")
+    set_default(false)
+    add_files("tests/*.cpp")
+    add_includedirs("src", "../../../shared")
+    add_tests("default")
+end)
+
+target("CardValuesTests", function()
+    set_kind("binary")
+    set_default(false)
+    add_files("tests/rules/CardValuesTests.cpp")
+    add_includedirs("src", "../../../shared")
+    add_tests("default")
+end)

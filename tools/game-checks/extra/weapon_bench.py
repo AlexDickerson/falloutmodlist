@@ -1,4 +1,4 @@
-"""Our own page at the weapon workbench (plugins/field-inventory 0.11.0, bWeapons=1 in FieldInventory.ini).
+"""Our own page at the weapon workbench (plugins/ui/field-inventory 0.11.0, bWeapons=1 in FieldInventory.ini).
 
 python check.py --file extra/weapon_bench.py --list <a list with that ini> ...
 

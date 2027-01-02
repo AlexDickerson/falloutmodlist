@@ -1,4 +1,4 @@
-"""Our own pages at the armor, chemistry and cooking stations (plugins/field-inventory 0.11.0, all switches in
+"""Our own pages at the armor, chemistry and cooking stations (plugins/ui/field-inventory 0.11.0, all switches in
 [Workbench] of FieldInventory.ini on). Runs the checks of weapon_bench.py as well, whose tools it uses.
 
 python check.py --file extra/stations.py --list <a list with that ini> ...

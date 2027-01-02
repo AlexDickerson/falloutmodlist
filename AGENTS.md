@@ -34,7 +34,7 @@ On the PC you may research the game's code. `..\engine\` next to your clone hold
 
 ## New plugins
 
-- Start from the layout under "Add a plugin" in [f4se/README.md](f4se/README.md), with `plugins/console-bridge` as the example. Put a README in the plugin's folder and add the plugin to the table in `f4se/README.md`.
+- Start from the layout under "Add a plugin" in [f4se/README.md](f4se/README.md), with `plugins/console-bridge` as the example. Put a README in the plugin's folder and add the plugin to the table in `f4se/README.md`. Most new work is a feature of one of our five big DLLs instead: see "Add a feature" there.
 - An address, hook or class layout counts as verified only if the issue says so, or a plugin that the table marks as in the released list already uses it. Mark every other one `UNVERIFIED` in a comment on its line and list them all in your report, with the evidence. If you can't find one, ask. Never guess silently.
 - The GitHub build runs on the pull request and must pass. That shows it compiles, not that it works, so test it in the game.
 - Keep logic that needs no game in its own files, with tests, as the other plugins do.

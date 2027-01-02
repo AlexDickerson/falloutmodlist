@@ -23,9 +23,9 @@ ROOT = Path(__file__).resolve().parent.parent  # f4se/
 FORMAT = "f4se-v2"
 COMMON = {"xmake.lua", "../.gitmodules", "ci/fix_library.py", "ci/compile/action.yml", "ci/prepare.ps1"}
 TEST_DATA = {
-    "power-armor-weapons": (
-        "plugins/power-armor-weapons/data/PowerArmorWeapons/F4SE/Plugins/PowerArmorWeapons_SmallGuns.txt",
-        "plugins/bullet-time/data/GunFamilies/F4SE/Plugins/IronMan_GunFamilies.txt",
+    "gameplay": (
+        "plugins/gameplay/power-armor-weapons/data/PowerArmorWeapons/F4SE/Plugins/PowerArmorWeapons_SmallGuns.txt",
+        "plugins/gunplay/bullet-time/data/GunFamilies/F4SE/Plugins/IronMan_GunFamilies.txt",
     ),
 }
 PLUGINS_ARTIFACT = "f4se-plugins"
@@ -82,7 +82,7 @@ def read_plugins():
         if len(dlls) != 1 or not re.fullmatch(r"[\w-]+", name):
             raise SystemExit(f"{script} should make one DLL, but has {dlls}")
         prefix = f"plugins/{name}/"
-        files = {p for p in tree if p.startswith(prefix) and not p.startswith(prefix + "data/")}
+        files = {p for p in tree if p.startswith(prefix) and not re.match(rf"{prefix}([\w-]+/)?data/", p)}
         for other in set(re.findall(r'"\.\./([\w-]+/[\w/-]+)"', text)):
             files.update(p for p in tree if p.startswith(f"plugins/{other}/"))
         sources = {p for p in files if Path(p).suffix.lower() in {".h", ".hpp", ".inl", ".cpp", ".c", ".cc", ".cxx", ".inc", ".hxx"}}

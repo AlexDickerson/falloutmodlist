@@ -13,9 +13,9 @@ from dataclasses import dataclass
 from session import OPEN, CantTell, slope
 
 ROOM, ROOM_ID = "DebugRange", "09BD2A"
-# Every plugin of ours that the list should have. A missing log means that the plugin didn't load.
+# Every plugin of ours that the list should have, and the features in them. A missing log means that it didn't load.
 OURS = ("AmmoModifiers", "AmmoSwitch", "BlockedShotIcon", "BulletTime", "ConsoleBridge", "CriticalHits", "DamageThreshold", "DerivedStats",
-        "EnemyAwareness", "FieldInventory", "GunNoise", "ItemCardInfo", "Magazines", "PowerArmorWeapons", "SelectFire", "WeaponStrength")
+        "EnemyAwareness", "FieldInventory", "GunNoise", "IronManGameplay", "IronManGunplay", "IronManSound", "IronManUI", "IronManVisuals", "ItemCardInfo", "Magazines", "PowerArmorWeapons", "SelectFire", "WeaponStrength")
 M4, RIFLE_AMMO = ("mwiim4.esp", "000001"), ("Fallout4.esm", "01F278")
 MP5, SMG_AMMO = ("hk_mp5.esp", "000F99"), ("Munitions - An Ammo Expansion.esl", "000FAF")
 

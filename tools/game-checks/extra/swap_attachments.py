@@ -1,4 +1,4 @@
-"""The attachments page of the inventory panel (plugins/field-inventory 0.10.0): real keys on the page, then a look at the gun.
+"""The attachments page of the inventory panel (plugins/ui/field-inventory 0.10.0): real keys on the page, then a look at the gun.
 
 python check.py --file extra/swap_attachments.py ...
 

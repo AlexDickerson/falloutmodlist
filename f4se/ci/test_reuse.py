@@ -35,8 +35,8 @@ class PlannerTests(unittest.TestCase):
         self.put("plugins/hud/src/main.cpp", '#include <Counter.h>')
         self.put("plugins/rig/xmake.lua", 'target("Rig", function()\n    add_includedirs("../hud/include")')
         self.put("plugins/hud/include/API.h", "api")
-        self.put("plugins/power-armor-weapons/xmake.lua", 'target("Armor", function()')
-        for path in reuse.TEST_DATA["power-armor-weapons"]:
+        self.put("plugins/gameplay/xmake.lua", 'target("Armor", function()')
+        for path in reuse.TEST_DATA["gameplay"]:
             self.put(path, "gun")
         self.plugins = reuse.read_plugins()
         self.manifest = {name: dict(entry, commit="old") for name, entry in self.plugins.items()}
@@ -64,17 +64,26 @@ class PlannerTests(unittest.TestCase):
         self.put("plugins/hud/include/API.h", "new")
         self.assertEqual(self.changed(), {"hud", "rig"})
 
+    def test_feature_in_a_group(self):
+        self.put("plugins/hud/feature/src/main.cpp", '#include "Draw.h"')
+        self.assertEqual(self.changed(), {"hud"})
+        self.put("plugins/rig/xmake.lua", 'target("Rig", function()\n    add_includedirs("../hud/feature/include")')
+        self.plugins = reuse.read_plugins()
+        self.put("plugins/hud/feature/include/API.h", "new")
+        self.assertEqual(self.changed(), {"hud", "rig"})
+
     def test_packaging_and_data(self):
         self.put("ci/release.py", "packaging")
         self.put("plugins/hud/data/Hud/menu.ini", "new")
+        self.put("plugins/hud/feature/data/Feature/menu.ini", "new")
         self.assertEqual(self.changed(), set())
 
     def test_data_read_by_tests(self):
-        for path in reuse.TEST_DATA["power-armor-weapons"]:
+        for path in reuse.TEST_DATA["gameplay"]:
             self.put(path, "edited")
-            self.assertEqual(self.changed(), {"power-armor-weapons"})
+            self.assertEqual(self.changed(), {"gameplay"})
             del self.tree[path]
-            self.assertEqual(self.changed(), {"power-armor-weapons"})
+            self.assertEqual(self.changed(), {"gameplay"})
             self.put(path, "gun")
 
     def test_library_patch(self):
@@ -85,7 +94,7 @@ class PlannerTests(unittest.TestCase):
         self.put("shared/tests/test.cpp", "edited")
         self.assertEqual(self.changed(), set())
         self.assertNotEqual(reuse.read_plugins()["hud"]["shared_tests"], self.plugins["hud"]["shared_tests"])
-        with patch.object(reuse, "reuse", return_value=({"hud": "old", "rig": "old", "power-armor-weapons": "old"}, False)):
+        with patch.object(reuse, "reuse", return_value=({"hud": "old", "rig": "old", "gameplay": "old"}, False)):
             reuse.plan(False, True)
         self.assertIn("BUILD_PLUGINS=@shared", self.env.read_text())
         self.assertIn("compile=true", self.output.read_text())

@@ -43,7 +43,7 @@ def code(text):
 
 
 def records(raw):
-    """{(plugin, type): (version, where its data starts, length)}"""
+    """{(plugin, type): (version, where its data starts, length)}. A merged DLL names the feature before its records (f4se/shared/SaveSections.h)."""
     if len(raw) < 20 or raw[:4] not in (b"F4SE", b"ES4F"):
         raise CantTell("the .f4se file doesn't start as expected")
     at, found = 20, {}
@@ -53,7 +53,10 @@ def records(raw):
         end = at + length
         for _ in range(chunks):
             kind, version, size = struct.unpack_from("<3I", raw, at)
-            found[plugin, kind] = version, at + 12, size
+            if kind == code("FEAT"):
+                plugin, = struct.unpack_from("<I", raw, at + 12)
+            else:
+                found[plugin, kind] = version, at + 12, size
             at += 12 + size
         if at != end:
             raise CantTell("the .f4se file wasn't read correctly")

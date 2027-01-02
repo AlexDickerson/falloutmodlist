@@ -13,7 +13,7 @@ import struct
 import numpy as np
 
 SIZE = 128
-OUT = pathlib.Path(__file__).parents[2] / "f4se/plugins/gun-lights/data/GunLights/Textures/GunLights/LaserDot.dds"
+OUT = pathlib.Path(__file__).parents[2] / "f4se/plugins/visuals/gun-lights/data/GunLights/Textures/GunLights/LaserDot.dds"
 
 
 def shape(core, glow, peak=1.0, size=SIZE):

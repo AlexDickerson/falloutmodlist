@@ -1,4 +1,4 @@
-"""The worn rig (plugins/rig 0.2.0): magazines, aid and grenades in a fight, and its screen. Needs Magazines 0.5.0 and Field Inventory 0.9.0.
+"""The worn rig (plugins/gunplay/rig 0.2.0): magazines, aid and grenades in a fight, and its screen. Needs Magazines 0.5.0 and Field Inventory 0.9.0.
 
 python check.py --file extra/rig.py ...
 

@@ -1,0 +1,16 @@
+-- Outlines and wording have no game dependency, so they are tested without the game.
+target("FieldHUDTests", function()
+    set_kind("binary")
+    set_default(false)
+    add_files("tests/*.cpp")
+    add_includedirs("src")
+    add_tests("default")
+end)
+
+target("HudValuesTests", function()
+    set_kind("binary")
+    set_default(false)
+    add_files("tests/rules/HudValuesTests.cpp")
+    add_includedirs("src", "../../../shared")
+    add_tests("default")
+end)

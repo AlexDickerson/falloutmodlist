@@ -7,7 +7,7 @@ live, data, repo, out = sys.argv[1:5]
 sys.path.insert(0, os.path.join(repo, "tools", "outfits"))
 import esp
 fams = {}
-for l in open(os.path.join(repo, "f4se/plugins/bullet-time/data/GunFamilies/F4SE/Plugins/IronMan_GunFamilies.txt"), encoding="utf-8"):
+for l in open(os.path.join(repo, "f4se/plugins/gunplay/bullet-time/data/GunFamilies/F4SE/Plugins/IronMan_GunFamilies.txt"), encoding="utf-8"):
     p = l.rstrip().split("|")
     if len(p) == 4 and l[0] != "#": fams[p[0].lower(), int(p[1], 16)] = p[2]
 plugins, missing = esp.load_order(None, data, None, copy=live)

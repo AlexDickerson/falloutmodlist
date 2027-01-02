@@ -1,4 +1,4 @@
-"""Pictures of every page of the inventory panel (plugins/field-inventory 0.11.0), and whether its log has errors.
+"""Pictures of every page of the inventory panel (plugins/ui/field-inventory 0.11.0), and whether its log has errors.
 
 python check.py --file extra/panel_pages.py ...      Set RIG_PICTURES to the folder for the pictures."""
 import contextlib

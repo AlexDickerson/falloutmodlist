@@ -1,6 +1,7 @@
 """Packs a finished build into the files of a public release.
 
   python ci/release.py <tag> <commit>    reads dist/, writes release/
+  python ci/release.py bundle            adds the data files to the DLLs in dist/
 
 release/assets/ holds what gets published: one zip per plugin, laid out as an MO2 mod, the source of all of them
 and SHA256SUMS.txt. release/dlls/ holds the DLLs on their own, so that each can be signed and checked after it is
@@ -8,6 +9,7 @@ installed. release/notes.md is the text of the release.
 
 A plugin is left out when the table in README.md says "No, ..." or "Trial, ..." for it.
 """
+import filecmp
 import hashlib
 import re
 import shutil
@@ -19,7 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent  # f4se/
 REPO = "AlexDickerson/falloutmodlist"
 # Data that several plugins read, by the shared header that reads it. Only one plugin's folder holds each.
-SHARED_DATA = {"GunFamilies.h": "bullet-time/data/GunFamilies", "GunParts.h": "muzzle-flash/data/GunParts"}
+SHARED_DATA = {"GunFamilies.h": "gunplay/bullet-time/data/GunFamilies", "GunParts.h": "visuals/muzzle-flash/data/GunParts"}
 LEGAL = ["LICENSE", "EXCEPTIONS", "THIRD-PARTY-NOTICES.md"]
 
 
@@ -38,8 +40,9 @@ def read_plugin(folder):
 
 
 def data_folders(folder):
-    found = [path for path in sorted((folder / "data").glob("*")) if path.is_dir()]
-    source = "".join(f.read_text(encoding="utf-8") for f in (folder / "src").rglob("*") if f.suffix in (".h", ".cpp"))
+    # A DLL with several features has a folder for each, with its own data.
+    found = [path for path in sorted([*folder.glob("data/*"), *folder.glob("*/data/*")]) if path.is_dir()]
+    source = "".join(f.read_text(encoding="utf-8") for f in folder.rglob("*") if f.suffix in (".h", ".cpp") and "src" in f.relative_to(folder).parts)
     for header, data in SHARED_DATA.items():
         if re.search(rf'#include [<"]{re.escape(header)}[>"]', source):
             path = ROOT / "plugins" / data
@@ -48,6 +51,31 @@ def data_folders(folder):
             if path not in found:
                 found.append(path)
     return found
+
+
+def data_files(folders):
+    """{name in the mod: path on disk} for these data folders together."""
+    files = {}
+    for data in folders:
+        for path in data.rglob("*"):
+            if path.is_file():
+                name = path.relative_to(data).as_posix()
+                if not filecmp.cmp(files.setdefault(name, path), path, shallow=False):
+                    raise SystemExit(f"{files[name]} and {path} would be the same file in the mod")
+    return files
+
+
+def bundle():
+    """Puts the data files into dist/: one MO2 mod per DLL, and one for each list that several DLLs read."""
+    shared = {ROOT / "plugins" / data for data in SHARED_DATA.values()}
+    mods = {path.name: [path] for path in shared}
+    for script in ROOT.glob("plugins/*/xmake.lua"):
+        mods[read_plugin(script.parent)[0]] = [path for path in data_folders(script.parent) if path not in shared]
+    for mod, folders in mods.items():
+        for name, path in data_files(folders).items():
+            target = ROOT / "dist" / mod / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, target)
 
 
 def write_zip(target, files):
@@ -93,9 +121,7 @@ def main(tag, commit):
         if status.startswith(("No,", "Trial")):
             continue
         dll, version = read_plugin(folder)
-        files = {}
-        for data in data_folders(folder):
-            files.update({path.relative_to(data).as_posix(): path for path in data.rglob("*") if path.is_file()})
+        files = data_files(data_folders(folder))
         for suffix in (".dll", ".pdb"):
             built = ROOT / "dist" / dll / "F4SE/Plugins" / (dll + suffix)
             if not built.is_file():
@@ -139,4 +165,7 @@ GPL-3.0 with a modding exception. The source, with its submodules, is in source-
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    if sys.argv[1:] == ["bundle"]:
+        bundle()
+    else:
+        main(*sys.argv[1:])

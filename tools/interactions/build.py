@@ -2,7 +2,7 @@
 
 usage: build.py [Data folder of the mod]
 
-The number of an entry is what it does, see Prompt in f4se/plugins/interactions/src/Rules.h; keep both in step.
+The number of an entry is what it does, see Prompt in f4se/plugins/ui/interactions/src/Rules.h; keep both in step.
 Conditions here are the ones the game can answer by itself. The plugin adds what kind of thing each prompt is for,
 and gives the player the perk, so without the DLL nothing shows.
 """
