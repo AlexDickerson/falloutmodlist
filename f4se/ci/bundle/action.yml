@@ -9,10 +9,8 @@ runs:
       run: |
         python ci/reuse.py finish
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
-        foreach ($data in Get-ChildItem plugins/*/data/* -Directory) {
-          New-Item -ItemType Directory -Force "dist/$($data.Name)" | Out-Null
-          Copy-Item "$data/*" "dist/$($data.Name)" -Recurse -Force
-        }
+        python ci/release.py bundle
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
         Get-ChildItem dist -Recurse -File | Get-FileHash -Algorithm MD5 | Format-Table Hash, Path -Wrap
 
     - uses: actions/upload-artifact@v7

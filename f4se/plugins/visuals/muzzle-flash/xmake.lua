@@ -1,0 +1,16 @@
+-- The table and the choice of look have no game dependency, so they are tested without the game.
+target("MuzzleFlashTests", function()
+    set_kind("binary")
+    set_default(false)
+    add_files("tests/*.cpp")
+    add_includedirs("src", "../../../shared")
+    add_tests("default")
+end)
+
+target("FlashGeometryTests", function()
+    set_kind("binary")
+    set_default(false)
+    add_files("tests/rules/FlashGeometryTests.cpp")
+    add_includedirs("src", "../../../shared")
+    add_tests("default")
+end)

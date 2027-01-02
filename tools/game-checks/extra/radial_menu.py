@@ -1,4 +1,4 @@
-"""The radial menu (plugins/field-inventory 0.22.0): hold the favorites key, point, let go. Also the keys 5 and 6.
+"""The radial menu (plugins/ui/field-inventory 0.22.0): hold the favorites key, point, let go. Also the keys 5 and 6.
 
 python check.py --file extra/radial_menu.py ...      Set RIG_PICTURES to the folder for the pictures."""
 import contextlib

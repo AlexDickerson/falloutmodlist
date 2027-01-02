@@ -1,6 +1,6 @@
 # Codex data
 
-Makes `codexdata.js`, the data behind the Codex tab of [Field Inventory](../../f4se/plugins/field-inventory). Needs Python 3.10 and Node.
+Makes `codexdata.js`, the data behind the Codex tab of [Field Inventory](../../f4se/plugins/ui/field-inventory). Needs Python 3.10 and Node.
 
 ```
 python build.py <plugins folder> <game Data folder> items.json <view folder>/codexdata.js

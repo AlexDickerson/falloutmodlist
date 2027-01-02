@@ -7,8 +7,8 @@ The game picks an armor's models by one number per item, so five limbs in three 
 The suits are in `IronManSuits.esp`, made by [tools/suits](../../../tools/suits). [SuitParts.h](../../shared/SuitParts.h) says how an attachment asks for something. Three plugins read it:
 
 - this one shows the parts on every actor, and in first person
-- [damage-threshold](../damage-threshold) gives each part of the body its own rating
-- [worn-preview](../worn-preview) shows them in item previews
+- [damage-threshold](../gunplay/damage-threshold) gives each part of the body its own rating
+- [worn-preview](../ui/worn-preview) shows them in item previews
 
 Without this plugin a suit shows only what every version of it has, such as the clothes below the armor.
 

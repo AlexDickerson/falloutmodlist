@@ -1,6 +1,6 @@
 # Magazine windows
 
-Prepares magazine models for the [Magazine Windows plugin](../../f4se/plugins/magazine-windows).
+Prepares magazine models for the [Magazine Windows plugin](../../f4se/plugins/ui/magazine-windows).
 
 ```
 python patch.py --models <folder that holds meshes/...> --out <mod folder to write>

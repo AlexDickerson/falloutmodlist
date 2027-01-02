@@ -19,7 +19,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 OUTFITS = ROOT / "tools/outfits"
-OUT = ROOT / "f4se/plugins/item-card-info/data/ItemCardInfo/F4SE/Plugins/IronMan_ModCredits.txt"
+OUT = ROOT / "f4se/plugins/ui/item-card-info/data/ItemCardInfo/F4SE/Plugins/IronMan_ModCredits.txt"
 sys.path.insert(0, str(OUTFITS))
 import esp  # noqa: E402
 

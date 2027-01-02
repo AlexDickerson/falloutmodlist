@@ -1,0 +1,7 @@
+target("ArmorPierceTests", function()
+    set_kind("binary")
+    set_default(false)
+    add_files("tests/rules/ArmorPierceTests.cpp")
+    add_includedirs("src", "../../../shared")
+    add_tests("default")
+end)

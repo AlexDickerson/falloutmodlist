@@ -1,6 +1,6 @@
 # Fire rates
 
-`fire_rates.py` reads how fast each gun's automatic fire animation shoots, for `IronMan_FireRates.txt` in [Item Card Info](../../f4se/plugins/item-card-info). It needs `files.py` and `esp.py` from [missing-assets](../missing-assets).
+`fire_rates.py` reads how fast each gun's automatic fire animation shoots, for `IronMan_FireRates.txt` in [Item Card Info](../../f4se/plugins/ui/item-card-info). It needs `files.py` and `esp.py` from [missing-assets](../missing-assets).
 
 ```
 python -B fire_rates.py --tools <missing-assets> --mo2 <MO2 folder> --data <game Data> --out <results folder>

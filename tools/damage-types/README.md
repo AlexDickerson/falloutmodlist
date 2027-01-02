@@ -2,7 +2,7 @@
 
 Builds `IronManDamageTypes.esp`, which makes flamers deal fire, cryo weapons cryo, and Tesla weapons and pulse grenades electric damage. In the base game they all deal energy. It also gives hazmat suits and heavy flamer armor a fire rating. No damage number changes.
 
-The game has these damage types already, with a resistance for each. [Damage Threshold](../../f4se/plugins/damage-threshold) uses the energy rating where armor has none of its own.
+The game has these damage types already, with a resistance for each. [Damage Threshold](../../f4se/plugins/gunplay/damage-threshold) uses the energy rating where armor has none of its own.
 
 - `targets.tsv` lists every record: what it becomes, the plugin it must be copied from, and its name.
 - `Iron Man Damage Types.pas` is the xEdit script. It stops if a record now comes from another plugin.

@@ -1,0 +1,16 @@
+-- The choice of noise has no game dependency, so it is tested without the game.
+target("GunNoiseTests", function()
+    set_kind("binary")
+    set_default(false)
+    add_files("tests/*.cpp")
+    add_includedirs("src")
+    add_tests("default")
+end)
+
+target("NoiseReadingTests", function()
+    set_kind("binary")
+    set_default(false)
+    add_files("tests/rules/NoiseReadingTests.cpp")
+    add_includedirs("src", "../../../shared")
+    add_tests("default")
+end)

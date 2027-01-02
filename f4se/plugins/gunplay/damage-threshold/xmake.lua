@@ -1,0 +1,16 @@
+-- The rule and the settings have no game dependency, so they are tested without the game.
+target("DamageThresholdTests", function()
+    set_kind("binary")
+    set_default(false)
+    add_files("src/Rule.cpp", "src/Settings.cpp", "tests/*.cpp")
+    add_includedirs("src")
+    add_tests("default")
+end)
+
+target("HitAmountsTests", function()
+    set_kind("binary")
+    set_default(false)
+    add_files("tests/rules/HitAmountsTests.cpp")
+    add_includedirs("src", "../../../shared")
+    add_tests("default")
+end)
