@@ -55,6 +55,10 @@ def remap(text, ids, block):
                   forward, text)
     # id|plugin only: in "plugin|id|plugin|id" the middle pair is not one
     text = re.sub(r'(?i)(?<![\w.])(?<!\.es[pml][|:])(?<!\.es[pml][|:]0x)(?P<x>0x)?(?P<first>[0-9a-f]{3,8})(?P<sep>[|:])(?P<plugin>%s)(?![|:](?:0x)?[0-9a-f*]+\b)' % names, backward, text)
+    # Areas.txt: "scenery <number> <plugin>"
+    text = re.sub(r'(?im)^(?P<head>[ \t]*scenery[ \t]+)(?P<x>0x)?(?P<first>[0-9a-f]{1,8})(?P<sep>[ \t]+)(?P<plugin>%s)' % names,
+                  lambda m: m[0] if new_id(m['plugin'].lower(), m['first']) is None else
+                  m['head'] + (m['x'] or '') + new_id(m['plugin'].lower(), m['first']) + m['sep'] + OUT, text)
     left = sorted(set(m[0] for m in re.finditer(r'(?i)(?<!\w)(?:%s)' % names, text)))
     return text, missed + ['still names ' + name for name in left]
 
