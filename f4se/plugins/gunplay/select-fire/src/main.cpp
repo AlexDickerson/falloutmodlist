@@ -27,7 +27,7 @@ namespace
 	constexpr const char*      FAST_RATES_FILE{ "Data\\F4SE\\Plugins\\SelectFire_FastAutoRates.txt" };
 
 	// Fire selector clicks that come with installed guns. The first one that is there is used.
-	constexpr const char* DEFAULT_SWITCH_SOUND{ "HK_UMP.esp|809, AER15.esp|10, Zenit.esp|76" };
+	constexpr const char* DEFAULT_SWITCH_SOUND{ "IronManGuns.esp|EC809, IronManGuns.esp|41010, IronManGuns.esp|197076" };
 
 	// Keywords that a receiver adds to its gun to say which modes come on top of semi-auto.
 	RE::BGSKeyword* selectFullAuto{ nullptr };

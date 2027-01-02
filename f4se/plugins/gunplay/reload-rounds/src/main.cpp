@@ -21,7 +21,7 @@ namespace
 	};
 
 	constexpr Listed LISTED[]{
-		{ "[COD]BO6Erie.esp", 0x000001 },
+		{ "IronManGuns.esp", 0x017001 },
 	};
 
 	std::unordered_set<RE::TESFormID> guns;  // filled once, before any save loads
