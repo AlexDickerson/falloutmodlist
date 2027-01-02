@@ -23,11 +23,11 @@
 
 namespace SuitParts
 {
-	inline constexpr const char* PLUGIN{ "IronManSuits.esp" };
+	inline constexpr const char* PLUGIN{ "IronMan.esp" };
 
-	inline constexpr std::uint32_t FIRST_PART{ 0x800 };
-	inline constexpr std::uint32_t FIRST_PROTECTION{ 0x900 };
-	inline constexpr std::uint32_t FIRST_PAINTS{ 0x930 };
+	inline constexpr std::uint32_t FIRST_PART{ 0xA29800 };
+	inline constexpr std::uint32_t FIRST_PROTECTION{ 0xA29900 };
+	inline constexpr std::uint32_t FIRST_PAINTS{ 0xA29930 };
 
 	// Safe to call inside __try: no objects with destructors. a_first is the form ID of FIRST_PROTECTION in this load order, 0 if
 	// the plugin is missing. Returns whether the armor has a rating for each part of the body, which is then in a_protection.

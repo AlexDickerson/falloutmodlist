@@ -7,8 +7,8 @@
 
 namespace
 {
-	constexpr std::string_view PLUGIN_FILE{ "IronManBallistics.esp" };
-	constexpr RE::TESFormID    SHARED_ID{ 0xF00 };
+	constexpr std::string_view PLUGIN_FILE{ "IronMan.esp" };
+	constexpr RE::TESFormID    SHARED_ID{ 0xA0EF00 };
 
 	// Projectiles that attachments put on guns of different calibers. Filled once, before any save loads, and only read
 	// after that. Empty means that nothing changes.

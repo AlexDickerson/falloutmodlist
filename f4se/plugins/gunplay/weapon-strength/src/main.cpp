@@ -18,11 +18,11 @@
 //            and sends the events, so a pose can be held without the animation graph noticing.
 namespace
 {
-	constexpr std::string_view PLUGIN_FILE{ "WeaponStrength.esp" };
-	constexpr RE::TESFormID    HEAVY_AMMO_ID{ 0x800 };
-	constexpr RE::TESFormID    MAGNUM_AMMO_ID{ 0x801 };
-	constexpr RE::TESFormID    ALL_GUNS_PERKS_ID{ 0x802 };
-	constexpr RE::TESFormID    LONG_GUNS_PERKS_ID{ 0x803 };
+	constexpr std::string_view PLUGIN_FILE{ "IronMan.esp" };
+	constexpr RE::TESFormID    HEAVY_AMMO_ID{ 0xA30800 };
+	constexpr RE::TESFormID    MAGNUM_AMMO_ID{ 0xA30801 };
+	constexpr RE::TESFormID    ALL_GUNS_PERKS_ID{ 0xA30802 };
+	constexpr RE::TESFormID    LONG_GUNS_PERKS_ID{ 0xA30803 };
 
 	constexpr std::string_view GAME_FILE{ "Fallout4.esm" };
 	constexpr RE::TESFormID    HEAVY_GUN_ID{ 0x04A0A3 };

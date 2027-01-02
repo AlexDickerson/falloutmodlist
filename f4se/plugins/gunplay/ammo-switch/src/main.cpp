@@ -11,8 +11,8 @@
 
 namespace
 {
-	constexpr std::string_view PLUGIN_FILE{ "AmmoSwitch.esp" };
-	constexpr RE::TESFormID    GROUPS_ID{ 0x800 };
+	constexpr std::string_view PLUGIN_FILE{ "IronMan.esp" };
+	constexpr RE::TESFormID    GROUPS_ID{ 0xA02800 };
 	constexpr const char*      INI_FILE{ ".\\Data\\F4SE\\Plugins\\AmmoSwitch.ini" };
 
 	using Group = std::vector<RE::TESAmmo*>;

@@ -13,10 +13,10 @@
 
 namespace
 {
-	constexpr std::string_view PLUGIN_FILE{ "SelectFire.esp" };
-	constexpr RE::TESFormID    SELECT_FULL_AUTO_ID{ 0x802 };
-	constexpr RE::TESFormID    SELECT_BURST_ID{ 0x803 };
-	constexpr RE::TESFormID    BURST_ROUNDS_ID{ 0x810 };  // and the number of rounds, from 2 to 15
+	constexpr std::string_view PLUGIN_FILE{ "IronMan.esp" };
+	constexpr RE::TESFormID    SELECT_FULL_AUTO_ID{ 0xA2D802 };
+	constexpr RE::TESFormID    SELECT_BURST_ID{ 0xA2D803 };
+	constexpr RE::TESFormID    BURST_ROUNDS_ID{ 0xA2D810 };  // and the number of rounds, from 2 to 15
 	constexpr RE::TESFormID    AUTO_SOUND_ID{ 0x0A191C };  // in Fallout4.esm, on every automatic receiver
 	// The base game's sounds for guns that have none of their own for single shots.
 	constexpr RE::TESFormID    SINGLE_SHOT_ID{ 0x0875BB };             // RifleCombatPlayer

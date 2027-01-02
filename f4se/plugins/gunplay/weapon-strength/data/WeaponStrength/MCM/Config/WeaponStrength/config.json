@@ -3,7 +3,7 @@
   "displayName": "Weapon Strength",
   "minMcmVersion": 1,
   "pluginRequirements": [
-    "WeaponStrength.esp"
+    "IronMan.esp"
   ],
   "content": [
     {

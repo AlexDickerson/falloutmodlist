@@ -10,12 +10,12 @@ namespace
 	constexpr const char* SETTINGS_FILE{ ".\\Data\\MCM\\Settings\\GunSounds.ini" };
 
 	// The ESP has SOUNDS records, from FIRST_SOUND on. Each plays its own file, which is silent until this plugin fills it.
-	constexpr const char*   PLUGIN_FILE{ "IronManGunSounds.esp" };
-	constexpr RE::TESFormID FIRST_SOUND{ 0x810 };
+	constexpr const char*   PLUGIN_FILE{ "IronMan.esp" };
+	constexpr RE::TESFormID FIRST_SOUND{ 0xA14810 };
 	constexpr int           SOUNDS{ 400 };
 
-	constexpr const char*   SUBSONIC_FILE{ "GunNoise.esp" };
-	constexpr RE::TESFormID SUBSONIC_ID{ 0x800 };
+	constexpr const char*   SUBSONIC_FILE{ "IronMan.esp" };
+	constexpr RE::TESFormID SUBSONIC_ID{ 0xA0A800 };
 
 	// Echoes for guns whose own sound is one long loop, whose echo is a loop too. Both in Fallout4.esm, as in Select Fire.
 	constexpr RE::TESFormID SINGLE_SHOT_ID{ 0x0875BB };             // RifleCombatPlayer
@@ -397,7 +397,7 @@ namespace
 	private:
 		static void Report(RE::TESFormID a_form, RE::BSSoundHandle a_handle)
 		{
-			const auto file = FileOf(static_cast<int>((a_form & 0xFFF) - FIRST_SOUND));
+			const auto file = FileOf(static_cast<int>((a_form & 0xFFF) - (FIRST_SOUND & 0xFFF)));
 			if (a_handle.soundID == static_cast<std::uint32_t>(-1)) {
 				REX::INFO("fired {}, but the game started no sound", file);
 			} else {

@@ -87,7 +87,7 @@ namespace
 	thread_local const char*                            refusal{ nullptr };
 
 	constexpr RE::TESFormID    SIDEARM_KEYWORD{ 0x11900 };
-	constexpr std::string_view SIDEARM_PLUGIN{ "IronManGuns.esp" };
+	constexpr std::string_view SIDEARM_PLUGIN{ "IronMan.esp" };
 	constexpr const char*      SIDEARM_FILE{ "Data\\F4SE\\Plugins\\FieldInventory_Sidearms.txt" };
 
 	template <class F>

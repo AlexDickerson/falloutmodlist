@@ -299,7 +299,7 @@ namespace Codex
 			// A list of tiers. Each is a list too, with the number first and then its rounds.
 			static const auto tiers = [] {
 				const auto data = RE::TESDataHandler::GetSingleton();
-				return data ? data->LookupForm<RE::BGSListForm>(0x800, "AmmoModifiers.esp") : nullptr;
+				return data ? data->LookupForm<RE::BGSListForm>(0xA01800, "IronMan.esp") : nullptr;
 			}();
 			if (tiers) {
 				for (const auto form : tiers->arrayOfForms) {

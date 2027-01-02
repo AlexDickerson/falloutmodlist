@@ -3,7 +3,7 @@
   "displayName": "Gun Noise",
   "minMcmVersion": 1,
   "pluginRequirements": [
-    "GunNoise.esp"
+    "IronMan.esp"
   ],
   "content": [
     {

@@ -6,8 +6,8 @@
 
 namespace
 {
-	constexpr std::string_view PLUGIN_FILE{ "GunNoise.esp" };
-	constexpr RE::TESFormID    SUBSONIC_ID{ 0x800 };
+	constexpr std::string_view PLUGIN_FILE{ "IronMan.esp" };
+	constexpr RE::TESFormID    SUBSONIC_ID{ 0xA0A800 };
 
 	constexpr std::string_view GAME_FILE{ "Fallout4.esm" };
 	constexpr RE::TESFormID    HAS_SILENCER_ID{ 0x1E05D6 };

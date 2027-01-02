@@ -478,11 +478,11 @@ namespace
 		RedirectFireRate(REL::ID(54211), 0x4E9);    // the card in the Pip-Boy
 	}
 
-	const RE::BGSListForm* FindList(const wchar_t* a_dll, const char* a_feature, std::string_view a_plugin)
+	const RE::BGSListForm* FindList(const wchar_t* a_dll, const char* a_feature, std::string_view a_plugin, RE::TESFormID a_id)
 	{
 		// Without its feature a list has no effect, and the card must not claim one.
 		const auto data = RE::TESDataHandler::GetSingleton();
-		const auto list = data && FeatureLink::Find(a_dll, a_feature) ? data->LookupForm<RE::BGSListForm>(0x800, a_plugin) : nullptr;
+		const auto list = data && FeatureLink::Find(a_dll, a_feature) ? data->LookupForm<RE::BGSListForm>(a_id, a_plugin) : nullptr;
 		if (!list) {
 			REX::WARN("{} or its feature is missing, so its rows are not shown", a_plugin);
 		}
@@ -639,8 +639,8 @@ namespace
 		if (!shotNoise) {
 			REX::WARN("GunNoise is missing or older than 0.2.0, so the noise of guns is not shown");
 		}
-		powerArmorWeapons = FindList(L"IronManGameplay.dll", "PowerArmorWeapons", "PowerArmorWeapons.esp");
-		if (const auto tiers = FindList(L"IronManGunplay.dll", "AmmoModifiers", "AmmoModifiers.esp")) {
+		powerArmorWeapons = FindList(L"IronManGameplay.dll", "PowerArmorWeapons", "IronMan.esp", 0xA2C800);
+		if (const auto tiers = FindList(L"IronManGunplay.dll", "AmmoModifiers", "IronMan.esp", 0xA01800)) {
 			LoadTiers(*tiers);
 		}
 		if (const auto data = RE::TESDataHandler::GetSingleton()) {

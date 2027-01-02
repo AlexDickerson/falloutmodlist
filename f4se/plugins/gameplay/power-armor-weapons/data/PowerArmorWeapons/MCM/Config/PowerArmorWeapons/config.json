@@ -3,7 +3,7 @@
   "displayName": "Power Armor Weapons",
   "minMcmVersion": 1,
   "pluginRequirements": [
-    "PowerArmorWeapons.esp"
+    "IronMan.esp"
   ],
   "content": [
     {
