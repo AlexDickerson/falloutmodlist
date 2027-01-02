@@ -2,7 +2,7 @@
 
 python build.py <IronManOutfits.esp> --parts <IronManShared*.esp> ... --sources <sources.tsv> ... [--out <file>]
 
-Reads modlist/mods.csv, modlist/plugins.csv and extra.csv, and asks the Nexus for each mod's name and author.
+Reads modlist/mods.csv, modlist/plugins.csv, extra.csv and the gun mods' tables in guns/, and asks the Nexus for each mod's name and author.
 Our shared attachments credit the mod their model was made from: sources.tsv says which model that is, and
 model-folders.csv which plugin's mod ships it.
 Needs no key. The author is what the mod page says, not the author field inside the plugin.
@@ -146,6 +146,12 @@ def main():
     for row in csv.DictReader(open(HERE / "extra.csv", encoding="utf-8")):
         plugins[row["plugin"].lower()] = (row["plugin"], row["mod"], int(row["nexus_mod_id"] or 0))
 
+    guns = {}  # the gun mods, whose records are in our merged plugin: plugin -> mod
+    for row in csv.DictReader(open(ROOT / "guns/gun-mods.tsv", encoding="utf-8"), delimiter="\t", quoting=csv.QUOTE_NONE):
+        for name in row["plugins"].split(" | "):
+            guns[name.lower()] = row["mod"]
+            plugins[name.lower()] = (name, row["mod"], int(row["nexus_mod_id"]))
+
     nexus = ask_nexus(sorted({n for _, _, n in plugins.values() if n}))
     credits, without = {}, []
     for low, (name, mod, number) in sorted(plugins.items()):
@@ -158,8 +164,15 @@ def main():
 
     lines = ["# Which mod and author an item comes from. Made by tools/mod-credits/build.py, don't edit by hand.",
              "# plugin|* or record ID|mod|author|short author, for the item card"]
-    for name, mod, author in credits.values():
+    for low, (name, mod, author) in credits.items():
+        if low in guns:
+            continue
         lines.append(f"{name}|*|{mod}|{author}|{shorten(author)}")
+    for row in csv.DictReader(open(ROOT / "guns/sources.tsv", encoding="utf-8"), delimiter="\t"):
+        if row["plugin"].lower() in guns:
+            _, mod, author = credits[row["plugin"].lower()]
+            numbers = "-".join(f"{int(n, 16):X}" for n in row["numbers"].split("-"))
+            lines.append(f"IronManGuns.esp|{numbers}|{mod}|{author}|{shorten(author)}")
     for name, form, mod, author in KEPT:
         lines.append(f"{name}|{form:X}|{mod}|{author}|{shorten(author)}")
     own = 0

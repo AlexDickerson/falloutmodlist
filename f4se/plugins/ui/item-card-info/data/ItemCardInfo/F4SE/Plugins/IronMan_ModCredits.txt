@@ -3,15 +3,24 @@
 (Tumba) Gunner - Ghillie Armor.esp|*|Tumbajamba's armor mods|tumbajamba|tumbajamba
 (Tumba) Heavy Flamer Armor.esp|*|Tumbajamba's armor mods|tumbajamba|tumbajamba
 00-CyberBreathingMask.esp|*|Cyber Rebreather mask|NcrRanger5x|NcrRanger5x
+IronManGuns.esp|1000-1FFF|The 9mm Pistol (Browning Hi-Power) Fallout New Vegas|Commonwealth Weaponry|Commonwealth Weaponry
+IronManGuns.esp|2000-2FFF|OTs-14 GROZA|ZavodArms|ZavodArms
+IronManGuns.esp|3000-3FFF|OTs-14 GROZA|ZavodArms|ZavodArms
+IronManGuns.esp|4000-4FFF|OTs-14 GROZA|ZavodArms|ZavodArms
+IronManGuns.esp|5000-5FFF|OTs-14 GROZA|ZavodArms|ZavodArms
+IronManGuns.esp|6000-6FFF|OTs-14 GROZA|ZavodArms|ZavodArms
+IronManGuns.esp|7000-7FFF|OTs-14 GROZA|ZavodArms|ZavodArms
+IronManGuns.esp|8000-8FFF|OTs-14 GROZA|ZavodArms|ZavodArms
+IronManGuns.esp|9000-9FFF|OTs-14 GROZA|ZavodArms|ZavodArms
+IronManGuns.esp|A000-AFFF|OTs-14 GROZA|ZavodArms|ZavodArms
+IronManGuns.esp|E000-EFFF|AnotherOne M1 Carbine|AnotherOne aka RetroPaladin|AnotherOne aka RetroPaladin
+IronManGuns.esp|F000-FFFF|MW2022 - M4|BethesdaCODModding|BethesdaCODModding
+IronManGuns.esp|10000-10FFF|Remington Model 870 Shotgun|Chrislor2882|Chrislor2882
 IronManGuns.esp|12000-12FFF|10mm Revolver (10mm Ruger Super Redhawk)|DegenerateDak and CSEP|DegenerateDak and CSEP
 IronManGuns.esp|13000-13FFF|The .22 Pistol Pack|DegenerateDak And Friends|DegenerateDak And Friends
-3dscopes.esp|*|See Through Scopes|henkspamadres|henkspamadres
-45autoPistol.esp|*|.45 Auto Pistol (Colt M1911)|Painter2099|Painter2099
-9mmPistol.esp|*|9mm Pistol (Browning Hi-Power) Redux|Painter2099|Painter2099
 IronManGuns.esp|14000-14FFF|9x39 Project|FX0x01, Ha_ru, Navaro and friends|FX0x01, Ha_ru and others
+IronManGuns.esp|15000-15FFF|BFV M1918 BAR|zestoflemon|zestoflemon
 IronManGuns.esp|16000-16FFF|Black Ops 6 - AEK-973|WarfightersWorkshop|WarfightersWorkshop
-[COD]BO6_Fresno.esp|*|Black Ops 6 - FFAR|WarfightersWorkshop|WarfightersWorkshop
-[COD]BO6_Fresno_TacticalReload.esp|*|Black Ops 6 - FFAR|WarfightersWorkshop|WarfightersWorkshop
 IronManGuns.esp|17000-17FFF|Black Ops 6 - Winchester Model 1895|Bethesda COD Modding|Bethesda COD Modding
 IronManGuns.esp|18000-18FFF|Black Ops 6 - Season 3 Weapon Pack|WarfightersWorkshop|WarfightersWorkshop
 IronManGuns.esp|19000-19FFF|Black Ops 6 - Season 3 Weapon Pack|WarfightersWorkshop|WarfightersWorkshop
@@ -52,52 +61,31 @@ IronManGuns.esp|3B000-3BFFF|Black Ops 6 - Season 3 Weapon Pack|WarfightersWorksh
 IronManGuns.esp|3C000-3CFFF|Black Ops 6 - Season 3 Weapon Pack|WarfightersWorkshop|WarfightersWorkshop
 IronManGuns.esp|3D000-3DFFF|Black Ops 6 - Season 3 Weapon Pack|WarfightersWorkshop|WarfightersWorkshop
 IronManGuns.esp|3E000-3EFFF|SIG Sauer AG - SG550-551-552-553|WarfightersWorkshop|WarfightersWorkshop
-[FV20] Piotr Purge Masks.esp|*|The Purge Mask Collection|NCRranger5x|NCRranger5x
 IronManGuns.esp|3F000-3FFFF|AAC Honey Badger|FX0x01, F34R, Navaro, Neto|FX0x01, F34R, Navaro, Neto
 IronManGuns.esp|40000-40FFF|MW JAK - 12 REMASTERED|Alphaca|Alphaca
-AdvancedHazmat.esp|*|Advanced Hazmat Suit - Old World Addon Project|Old World Addon Project Team|Old World Addon Project Team
 IronManGuns.esp|41000-41FFF|AER15 Modern Laser Assault Rifle|TheBigLidowski|TheBigLidowski
 IronManGuns.esp|42000-42FFF|Ak5C - A Nordic Relic|asXas|asXas
-Aks of the wasteland.esp|*|AKs of the Wasteland (Chinese Assault Rifle - Galil - AKs Pack)|Geckoinacan77|Geckoinacan77
 IronManGuns.esp|43000-43FFF|MW II EBR-14 (M14)|Alphaccca|Alphaccca
-ALR - All DLC.esp|*|Automated Loadscreen Replacer (ALR)|Hudddd, Sranger|Hudddd, Sranger
-ALR.esp|*|Automated Loadscreen Replacer (ALR)|Hudddd, Sranger|Hudddd, Sranger
-Alternative Activation Prompts.esp|*|Alternative Activation Prompts|SoleVaultBoy|SoleVaultBoy
 IronManGuns.esp|44000-44FFF|AnotherOne AM-17 and AMB-17|AnotherOne aka RetroPaladin feat. Zavod Team|AnotherOne
+IronManGuns.esp|45000-45FFF|AMAC-1500|TactaGhoul|TactaGhoul
 IronManGuns.esp|46000-46FFF|American 180 - .22 Submachine Gun|Nova Subleader and i_code_i|Nova Subleader and i_code_i
-AntiqueGauss.esp|*|Magnetic Coils And Capacitors - A Gauss Rifle Retexture|Gmoi|Gmoi
 IronManGuns.esp|47000-47FFF|AQUILA - Laser Rifle|7Ramhat|7Ramhat
-ar500.esp|*|AR500 Tactical vests|GhostFc3s|GhostFc3s
-AssetsTumbajumba.esp|*|Tumbajamba's armor mods|tumbajamba|tumbajamba
-AssualtReanim.esp|*|(OBSOLITE _ DEPRECATED) Vanilla Reanimation Project - Assault|Rahneld|Rahneld
-AttachPack.esp|*|The Attachment Pack|DegenerateDak and Pig|DegenerateDak and Pig
-AttPackExpantion.esp|*|Attachment Pack Unofficial Expansion and Refinement|micalov|micalov
+IronManGuns.esp|48000-48FFF|ASh-12.7 Battle Rifle|Nova and i_code_i|Nova and i_code_i
 IronManGuns.esp|49000-49FFF|Steyr AUG A1|FX0x01, WarDaddy, Navaro, Comrade Bear and others|FX0x01, WarDaddy and others
 IronManGuns.esp|4A000-4AFFF|Accuracy International AX50 Anti-Materiel Rifle|TheBigLidowski|TheBigLidowski
-AzarPonytailHairstyles.esp|*|Ponytail Hairstyles by Azar v3.0|Azar|Azar
-BakaFramework.esm|*|Baka Framework|shad0wshayd3|shad0wshayd3
-BakaFullscreenPipboy.esm|*|Baka Fullscreen Pip-Boy and Quick-Boy|shad0wshayd3|shad0wshayd3
-ballisticproject2k.esp|*|The Ballistic Series|dpillari|dpillari
-Base + DLC FaceGen - BDFPV.esp|*|FO4 BaseGame Plus DLC's All Facegens|Starkilla1979 aka BlackDragonFPV|Starkilla1979
 IronManGuns.esp|4B000-4BFFF|AnotherOne Borchardt C93|AnotherOne aka RetroPaladin|AnotherOne aka RetroPaladin
-Better Landscape Grass.esp|*|Better Landscape Grass|flecked|flecked
+IronManGuns.esp|4C000-4CFFF|BH Gewehr 43 - Battle Rifle|BH001|BH001
 IronManGuns.esp|4D000-4DFFF|BH Russian Grenade Pack|BH001|BH001
-Black Widow Suit.esp|*|Black Widow Suit - CBBE - Body Slide|Newermind43|Newermind43
-BloodFixes.esm|*|Blood Fixes|Glitchfinder|Glitchfinder
-BNS Landscape.esp|*|Boston Natural Surroundings|Silverfox600|Silverfox600
-BNS Trees.esp|*|Boston Natural Surroundings|Silverfox600|Silverfox600
-BO24coslo.esp|*|Black Ops 6 - Colt 723|BethesdaCODModding|BethesdaCODModding
-BO24coslo_TacticalReload.esp|*|Black Ops 6 - Colt 723|BethesdaCODModding|BethesdaCODModding
-BOS_overhaul.esp|*|Brotherhood of Steel Armor Overhaul|GhostFC3S, MYCART, BZW|GhostFC3S, MYCART, BZW
-BPDRiot.esp|*|Boston Riot Armor|AriesThe_Ram|AriesThe_Ram
+IronManGuns.esp|4E000-4EFFF|BH Kar98k - Bolt Action Rifle|BH001|BH001
+IronManGuns.esp|4F000-4FFFF|BH SIG MCX Spear NGSW - Assault Rifle|BH001|BH001
+IronManGuns.esp|50000-50FFF|BH StG44 - Assault Rifle|BH001|BH001
+IronManGuns.esp|51000-51FFF|Viper Armory Inc. Bogey-7210 Military 10mm Pistol|Scail|Scail
 IronManGuns.esp|52000-52FFF|Bullpup Bozar|Painter2099|Painter2099
 IronManGuns.esp|53000-53FFF|Cazador Missile Launcher|TheBigLidowski|TheBigLidowski
-CBBE.esp|*|Caliente's Beautiful Bodies Enhancer -CBBE-|Ousnius and Caliente|Ousnius and Caliente
-CHALLENGES.esm|*|CHALLENGES - F4NV|bp42s|bp42s
-ChineseStealthSuit.esp|*|Chinese Stealth Suit|DogtoothCG, Unoctium|DogtoothCG, Unoctium
+IronManGuns.esp|54000-54FFF|China Lake and Holorifle|Shoeburglar Hitman47101 and 500slr|Shoeburglar Hitman47101 and 500slr
 IronManGuns.esp|55000-55FFF|DKS-501 Sniper Rifle - Standalone|LtCommander|LtCommander
 IronManGuns.esp|56000-56FFF|Colt Kimber Custom|ZAVOD ARMS|ZAVOD ARMS
-CombatRifleAttachment+WeaponryExpansion.esp|*|Combat Rifle Attachment And Weaponry Expansion - Rat Runners Arsenal|Spadey|Spadey
+IronManGuns.esp|57000-57FFF|Colt 6520 10mm pistol|FX0x01, Navaro, ryss5an, Winterworld19|FX0x01, Navaro and others
 IronManGuns.esp|58000-58FFF|Combined Arms - Expansion Pack|Nova and Friends|Nova and Friends
 IronManGuns.esp|59000-59FFF|Combined Arms - Expansion Pack|Nova and Friends|Nova and Friends
 IronManGuns.esp|5A000-5AFFF|Combined Arms - Expansion Pack|Nova and Friends|Nova and Friends
@@ -145,43 +133,20 @@ IronManGuns.esp|83000-83FFF|Combined Arms - Modern Weapon Pack|Nova and Friends|
 IronManGuns.esp|84000-84FFF|Combined Arms - Modern Weapon Pack|Nova and Friends|Nova and Friends
 IronManGuns.esp|85000-85FFF|Combined Arms - Modern Weapon Pack|Nova and Friends|Nova and Friends
 IronManGuns.esp|86000-86FFF|Combined Arms - Modern Weapon Pack|Nova and Friends|Nova and Friends
-CommonwealthEncounterPack.esp|*|Commonwealth Encounter Pack|Glitchfinder|Glitchfinder
-Community Fixes Merged.esp|*|Community Fixes Merged|The Community|The Community
-CompanionStatus-Settings.esp|*|Companion Status HUD - MCM Settings Menu With Hotkey|m8r98a4f2|m8r98a4f2
-CompanionStatus.esp|*|Companion Status HUD|registrator2000|registrator2000
-Consistent Power Armor Overhaul.esp|*|Consistent Power Armor Overhaul|Bordraw|Bordraw
-Crocodile Hairstyle.esp|*|Crocodile Hairstyle|NeonQueen|NeonQueen
-CROSS_2077.esp|*|CROSS_2077|Niero|Niero
-CROSS_BrotherhoodRecon.esp|*|CROSS_BrotherhoodRecon|Niero|Niero
-CROSS_CoA.esl|*|CROSS_Chosen_Of_Atom|Niero|Niero
-CROSS_CourserStrigidae.esp|*|CROSS_Courser Strigidae|Niero|Niero
-CROSS_InstituteExpeditionarySuit.esp|*|CROSS_InstituteExpeditionarySuit|Niero|Niero
-CROSS_MojaveManhunter.esp|*|CROSS_MojaveManhunter|Niero|Niero
-CROSS_ReducedLaserSmoke.esp|*|CROSS Crit Gore-verhaul|Niero|Niero
-CROSS_VertibirdFlightsuit.esl|*|CROSS_VertibirdFlightsuit|Niero|Niero
-CW-NVLMG.esp|*|The Light Machine Gun - Fallout New Vegas LMG|Commonwealth Weaponry|Commonwealth Weaponry
-CW127MMSMG.esp|*|12.7mm SMG - Fallout New Vegas|Commonwealth Weaponry|Commonwealth Weaponry
 IronManGuns.esp|88000-88FFF|.45 Machine Pistol - Enfield MP-45|Commonwealth Weaponry|Commonwealth Weaponry
-IronManGuns.esp|1000-1FFF|The 9mm Pistol (Browning Hi-Power) Fallout New Vegas|Commonwealth Weaponry|Commonwealth Weaponry
 IronManGuns.esp|89000-89FFF|Dak's Weapons on Super Mutants (Patch Repository)|Pig|Pig
 IronManGuns.esp|8A000-8AFFF|Police Carbine - Armalite AR-180|Commonwealth Weaponry|Commonwealth Weaponry
 IronManGuns.esp|8B000-8BFFF|Vintage Riot Shotgun - Browning Auto 5 and Gamma Shotgun|Commonwealth Weaponry|Commonwealth Weaponry
 IronManGuns.esp|8C000-8CFFF|Paladin Sword - A Brotherhood of Steel Melee Weapon|Commonwealth Weaponry|Commonwealth Weaponry
-CWBrotherhoodOutfits.esl|*|Capital Wasteland Brotherhood Outfits|HcGxGrill, TheFriedTurkey|HcGxGrill, TheFriedTurkey
 IronManGuns.esp|8D000-8DFFF|The Marine Shotgun - Prototype SW Burst Shotgun|Commonwealth Weaponry|Commonwealth Weaponry
 IronManGuns.esp|8E000-8EFFF|The Bush Knife - Kukri|Commonwealth Weaponry|Commonwealth Weaponry
 IronManGuns.esp|8F000-8FFFF|.22 PDW - Calico M100|Commonwealth Weaponry|Commonwealth Weaponry
 IronManGuns.esp|90000-90FFF|The Flamer Rifle (Last of Us Flamethrower)|Commonwealth Weaponry|Commonwealth Weaponry
-CWHuntingShotgun.esp|*|Hunting Shotgun - A New Vegas Classic - Remington 870|Commonwealth Weaponry|Commonwealth Weaponry
 IronManGuns.esp|91000-91FFF|Marine Anti-Materiel Rifle - Barrett M82 50 Cal - Cobra Assault Cannon|Commonwealth Weaponry|Commonwealth Weaponry
-CWMakeshiftScoutRifle.esp|*|Makeshift Scout Rifle - A Scrappy Gun Mod|Commonwealth Weaponry|Commonwealth Weaponry
 IronManGuns.esp|92000-92FFF|Spec Ops Pistol - USP - Mark 23 - Crowbar|Commonwealth Weaponry|Commonwealth Weaponry
-CWMP5.esp|*|Cold War - MP5|BethesdaCODModding|BethesdaCODModding
-CWOutfitPackPart2.esl|*|Capital Wasteland Outfit Pack Part II|TheFriedturkey and HcGxGrill|TheFriedturkey and HcGxGrill
 IronManGuns.esp|93000-93FFF|The Plasma Defender - Fallout New Vegas Classic|Commonwealth Weaponry|Commonwealth Weaponry
 IronManGuns.esp|94000-94FFF|The Police Pistol (and Colt Python) - Fallout New Vegas|Commonwealth Weaponry|Commonwealth Weaponry
 IronManGuns.esp|95000-95FFF|Burst Pistol - Beretta 93r and Robocop Auto-9|Commonwealth Weaponry|Commonwealth Weaponry
-CWRaiders.esl|*|Capital Wasteland Raider Pack|DogtoothCG, TheFriedturkey, HcGxGrill|DogtoothCG and others
 IronManGuns.esp|96000-96FFF|Hunting Carbine - AR-16 Colt Rangemaster Inspired|Commonwealth Weaponry|Commonwealth Weaponry
 IronManGuns.esp|97000-97FFF|Laser RCW - Fallout New Vegas|Commonwealth Weaponry|Commonwealth Weaponry
 IronManGuns.esp|98000-98FFF|The Shotgun Revolver - MGSV Inspired|Commonwealth Weaponry|Commonwealth Weaponry
@@ -191,32 +156,25 @@ IronManGuns.esp|9B000-9BFFF|The Tool Pack - Garage Melee Weapons|Commonwealth We
 IronManGuns.esp|9C000-9CFFF|The Varmint Rifle (Fallout New Vegas)|Commonwealth Weaponry|Commonwealth Weaponry
 IronManGuns.esp|9D000-9DFFF|Bullpup Sniper Rifle - Walther WA2000|Commonwealth Weaponry|Commonwealth Weaponry
 IronManGuns.esp|9E000-9EFFF|The Weed Wacker|Commonwealth Weaponry|Commonwealth Weaponry
-CyberPunk Suit by NewerMind43.esp|*|CyberPunk Suit - CBBE - BodySlide|newermind 43|newermind 43
-D50AE.esp|*|Deagle .50 AE|CADAVVER|CADAVVER
 IronManGuns.esp|9F000-9FFFF|12.7mm Pistol (Fallout New Vegas)|Dak and Peg|Dak and Peg
 IronManGuns.esp|A0000-A0FFF|Lever Action Shotgun (Winchester 1887 Terminator Shotgun)|Dak and Peg|Dak and Peg
 IronManGuns.esp|A1000-A1FFF|20mm Anti Power Armor Rifle (PTRD-41)|DegenerateDak and CSEP|DegenerateDak and CSEP
 IronManGuns.esp|A2000-A2FFF|Marksman Pistol (Super Comanche .45-70)|DegenerateDak and Peg|DegenerateDak and Peg
-DakBAR.esp|*|The Automatic Rifle (Colt Monitor BAR)|DegenerateDak and CSEP|DegenerateDak and CSEP
 IronManGuns.esp|A3000-A3FFF|Makeshift .32 SMG (Handmade Borz SMG)|DegenerateDak and CSEP|DegenerateDak and CSEP
 IronManGuns.esp|A4000-A4FFF|The Bowie Knife|DegenerateDak and Pig|DegenerateDak and Pig
 IronManGuns.esp|A5000-A5FFF|Discharger Laser Pistol - A Dak Energy Weapon|Dak and Peg|Dak and Peg
 IronManGuns.esp|A6000-A6FFF|Infantry Battle Rifle (T48 and FN FAL)|DegenerateDak and CSEP|DegenerateDak and CSEP
 IronManGuns.esp|A7000-A7FFF|European Sniper Rifle (FR-2)|DegenerateDak and CSEP|DegenerateDak and CSEP
 IronManGuns.esp|A8000-A8FFF|Grenade APW (25mm Grenade Launcher)|DegenerateDak and CSEP|DegenerateDak and CSEP
-DakHomemadeVityaz.esp|*|Handmade Assault SMG (Raider Vityaz)|DegenerateDak and CSEP|DegenerateDak and CSEP
 IronManGuns.esp|A9000-A9FFF|The Automatic Carbine - Hyde .30 Carbine|Dak and Peg|Dak and Peg
 IronManGuns.esp|AA000-AAFFF|The Varmint Revolver (Taurus Judge)|DegenerateDak and CSEP|DegenerateDak and CSEP
 IronManGuns.esp|AB000-ABFFF|The Riot Pistol - (Linda Pistol)|DegenerateDak and CSEP|DegenerateDak and CSEP
-DakLolife.esp|*|The Handmade Pistol (Metro Lolife)|Dak and Pog|Dak and Pog
 IronManGuns.esp|AC000-ACFFF|The Incendiary Launcher (M202 Flash)|DegenerateDak and CSEP|DegenerateDak and CSEP
 IronManGuns.esp|AD000-ADFFF|Bullpup Scout Rifle (Keltec M43 Prototype)|Dak and Peg|Dak and Peg
 IronManGuns.esp|AE000-AEFFF|Dak's Weapons on Super Mutants (Patch Repository)|Pig|Pig
 IronManGuns.esp|AF000-AFFFF|.38 Machine Pistol (Mac-11)|DegenerateDak and CSEP|DegenerateDak and CSEP
 IronManGuns.esp|B0000-B0FFF|.44 Auto-Revolver (Mateba Unica 6)|Dak and Peg|Dak and Peg
-DakPoliceShotgun.esp|*|Police Shotgun (Remington 870)|Dak and Peg|Dak and Peg
 IronManGuns.esp|B1000-B1FFF|The Assault Shotgun (Prototype AA12)|DegenerateDak and CSEP|DegenerateDak and CSEP
-DakRevolverRifle.esp|*|Vintage Revolver Rifle|DegenerateDak and CSEP|DegenerateDak and CSEP
 IronManGuns.esp|B2000-B2FFF|The Riot Shotgun - Fallout New Vegas|Dak and Peg|Dak and Peg
 IronManGuns.esp|B3000-B3FFF|The Rolling Block Rifle (Cowboy Sniper Rifle)|Dak and Peg|Dak and Peg
 IronManGuns.esp|B4000-B4FFF|Ruger Rifle Pack (10-22 and .44 Carbines)|DegenerateDak and CSEP|DegenerateDak and CSEP
@@ -226,30 +184,12 @@ IronManGuns.esp|B7000-B7FFF|Survival Hatchet (DEFUNCT)|Degenerate Dak|Degenerate
 IronManGuns.esp|B8000-B8FFF|Police Sidearm - (Smith and Wesson 39 59 Hush Puppy)|DegenerateDak and CSEP|DegenerateDak and CSEP
 IronManGuns.esp|B9000-B9FFF|Navy Submachinegun (Swedish K Carl Gustaf m45)|Dak and Peg|Dak and Peg
 IronManGuns.esp|BA000-BAFFF|Vintage Repeater (Winchester 1866 Henry 1860)|Dak and Peg|Dak and Peg
-DakWin1907.esp|*|Cowboy Carbine (Winchester Model 1907)|DegenerateDak and CSEP|DegenerateDak and CSEP
-dcc-molotov-nerf.esp|*|Molotov Cocktail Nerf|darkconsole|darkconsole
-dD-Enhanced Blood Basic.esp|*|Enhanced Blood Textures|dDefinder|dDefinder
-DiaDKS.esp|*|DKS Sniper Rifle - DKS-501 Sniper Rifle Redux|Diacute, Miru|Diacute, Miru
-Diamond City Supplements.esm|*|Diamond City Supplements|bp42s|bp42s
-DiamondCityBillboards.esp|*|Diamond City Billboards|Glitchfinder|Glitchfinder
-DLC Timing.esp|*|DLC Timing|Jonx0r|Jonx0r
-Dogmeat Follow Behind.esp|*|Dogmeat Follow Behind|kraag|kraag
-DP_CaravanShotgun.esp|*|Caravan Shotgun|Painter2099|Painter2099
-dpjetandxcell.esl|*|HD Chems Project_Jet and Xcell|dpillari|dpillari
-dppsychoandmedx.esl|*|HD Chems Project_Psycho and MedX|dpillari|dpillari
-DT_GunnerOutfitPack.esp|*|Gunner Outfit Pack (STANDALONE)|Defalt, Mavmanzero|Defalt, Mavmanzero
-DT_MercOutfitPack.esp|*|Mercenary Outfit Pack (STANDALONE)|DefaltTheFixer|DefaltTheFixer
-DT_WinterGunnerOutfits.esp|*|Winterized Gunner Outfit Pack (STANDALONE)|Defalt|Defalt
-Dynamic Activation Key.esp|*|Dynamic Activation Key|SoleVaultBoy|SoleVaultBoy
-EAMR.esp|*|Eyewear and mask retexture|Castell|Castell
+IronManGuns.esp|BB000-BBFFF|VSV Rifle|DOOM|DOOM
 IronManGuns.esp|BC000-BCFFF|Project 1911 - Colt and Kimber|EvTital, Neto, Triangulum, TCZ|EvTital, Neto and others
 IronManGuns.esp|BD000-BDFFF|Escape from Boston - OMEN Watchman|SalientPhantom, Neto, MCRonald|SalientPhantom and others
 IronManGuns.esp|BE000-BEFFF|Rheinmetall EG-7 Energiegewehr|TheBigLidowski|TheBigLidowski
-ElevatorDirectionIndicator.esp|*|Elevator Direction Indicator Fix|morita_K|morita_K
+IronManGuns.esp|BF000-BFFFF|SIG Sauer MPX|ehtyeci|ehtyeci
 IronManGuns.esp|C0000-C0FFF|EM 2 Rifle No.9 Mk1 - From Trash to Glory|asXas|asXas
-Enclave_Operator.esp|*|Enclave Operator|EvTital|EvTital
-Enhanced Vanilla Armor and Clothing.esp|*|Enhanced Vanilla Armor and Clothing - EVAC|DoubleYou|DoubleYou
-Enhanced Vanilla Plants.esp|*|Enhanced Vanilla Plants|DoubleYou|DoubleYou
 IronManGuns.esp|C1000-C1FFF|Escape from Boston - FN SCAR-L|SalientPhantom, Neto, EggrollPlatter|SalientPhantom and others
 IronManGuns.esp|C2000-C2FFF|Escape from Boston - HK G36 Redux|SalientPhantom|SalientPhantom
 IronManGuns.esp|C3000-C3FFF|Escape from Boston - KAC SR-25 and HK G28|SalientPhantom and OzzyTheRaven|SalientPhantom and OzzyTheRaven
@@ -257,23 +197,13 @@ IronManGuns.esp|C4000-C4FFF|Escape from Boston - CheyTac M200 Intervention|Salie
 IronManGuns.esp|C5000-C5FFF|Escape from Boston - MSBS Grot B|SalientPhantom, Wolfjar|SalientPhantom, Wolfjar
 IronManGuns.esp|C6000-C6FFF|Escape from Boston - Springfield Armory M14|SalientPhantom|SalientPhantom
 IronManGuns.esp|C7000-C7FFF|Escape from Boston - Desert Tech SRSA2|SalientPhantom|SalientPhantom
-ESPExplorerFO4.esp|*|P71 In Game Shop Mod Explorer|perchik71|perchik71
-Ev_CPA10.esp|*|Gunner Armor Expansion|EvTital|EvTital
 IronManGuns.esp|C8000-C8FFF|FN F2000|SpongeBob|SpongeBob
-F3metalarmor.esp|*|Fallout 4 Capital Wasteland Classic Metal Armor|xgamer486|xgamer486
 IronManGuns.esp|C9000-C9FFF|Fallout 3 10mm SMG|C1PH3RR|C1PH3RR
+IronManGuns.esp|CA000-CAFFF|N99 10mm Pistol - F4NV|ToastyFresh|ToastyFresh
 IronManGuns.esp|CB000-CBFFF|Service Rifle|Painter2099|Painter2099
 IronManGuns.esp|CC000-CCFFF|More Weapons on Super Mutants (Modded and Vanilla)|Pig|Pig
-Face Fixes - All in One.esp|*|Face Fixes - All in One|rsm000rsm|rsm000rsm
 IronManGuns.esp|CD000-CDFFF|FACTOR - Modular Rifle|7Ramhat|7Ramhat
-fakeInt.esp|*|Extended Fake Interiors - Commonwealth buildings fixes|Xeniu|Xeniu
-fakeInt_Boston.esp|*|Extended Fake Interiors - Commonwealth buildings fixes|Xeniu|Xeniu
-fakeInt_DLC.esp|*|Extended Fake Interiors - Commonwealth buildings fixes|Xeniu|Xeniu
-Fatigues Extended - FO.esp|*|Fatigues Extended - Military Outfits and Reinforcement Abilities|Nutulator|Nutulator
-Fixed Gobo Effects.esp|*|Fixed Gobo Effects|Ablaze666|Ablaze666
-flamerproject2k.esp|*|The Flamer Project|dpillari|dpillari
-Flashlight Stealth Fix.esp|*|Flashlight Stealth Fix|eclix|eclix
-Flutter Flicker Fixer For Foliage.esp|*|Flutter Flicker Fixer For Foliage|DoubleYou|DoubleYou
+IronManGuns.esp|CE000-CEFFF|FN 502 Tactical|Ardent|Ardent
 IronManGuns.esp|CF000-CFFFF|FN Five-seveN MK2|Laedenware and Fafny|Laedenware and Fafny
 IronManGuns.esp|D0000-D0FFF|FN Five-seveN MK2|Laedenware and Fafny|Laedenware and Fafny
 IronManGuns.esp|D1000-D1FFF|FN Five-seveN MK2|Laedenware and Fafny|Laedenware and Fafny
@@ -291,64 +221,30 @@ IronManGuns.esp|DC000-DCFFF|FN Five-seveN MK2|Laedenware and Fafny|Laedenware an
 IronManGuns.esp|DD000-DDFFF|FN Five-seveN MK2|Laedenware and Fafny|Laedenware and Fafny
 IronManGuns.esp|DE000-DEFFF|FN Five-seveN MK2|Laedenware and Fafny|Laedenware and Fafny
 IronManGuns.esp|DF000-DFFFF|FN Five-seveN MK2|Laedenware and Fafny|Laedenware and Fafny
-FO4ParticlePatch.esp|*|Fallout 4 Particle Patch - No More Glowing Objects|fadingsignal|fadingsignal
-FOLON - Webley1913.esp|*|Fallout London - Webley 1913|TeamFOLON|TeamFOLON
-FOLON_Bren.esp|*|Fallout London - Bren Gun|TeamFOLON|TeamFOLON
-FOLON_Bren_Addon.esp|*|AnotherOne's Bren LMG Addon|AnotherOne aka RetroPaladin|AnotherOne aka RetroPaladin
 IronManGuns.esp|E0000-E0FFF|Fallout London - Dardick Tround|TeamFOLON|TeamFOLON
-FOLON_SA_Plated_Leathers.esp|*|Fallout London - Plated Leathers|Team FOLON|Team FOLON
 IronManGuns.esp|E1000-E1FFF|Fostech Origin 12|TheBigLidowski|TheBigLidowski
-FS_SunglassesJulboVermont.esp|*|Julbo Vermont Classic Sunglasses|fadingsignal|fadingsignal
-FS_SunglassesWarbyGriffin.esp|*|Warby Parker Griffin Sunglasses and Eyeglasses|fadingsignal|fadingsignal
-FV20_DreadHG.esp|*|Dread HeadGear Pack V1d|NCRranger5x|NCRranger5x
-FV20_RSS.esp|*|Rainbow Six Siege Armor Depository|NCRranger5x aka FoVet|NCRranger5x aka FoVet
-FV20_TheLonerPack.esp|*|The Loner Gear Pack|NCRranger5x|NCRranger5x
 IronManGuns.esp|E2000-E2FFF|HK G11 K2 - Kraut Space Magic|asXas|asXas
-G36Complex.esp|*|Heckler und Koch - G36 Complex|FX0x01, Ha_ru, Navaro|FX0x01, Ha_ru, Navaro
 IronManGuns.esp|E3000-E3FFF|HK G3 Family|TheBigLidowski|TheBigLidowski
-G_Survivalist.esp|*|Survivalist Armor|g324|g324
-Galac-TactREDUX.esp|*|Tactical Military Equipment (Galac-Tac Redux )|GhostFc3s, Nimrout512, MyCart, nightfangofwolves|GhostFc3s and others
-GeneralAtomicsMrGutsyGuards.esp|*|General Atomics Galleria Speaking Guard Gutsy Voice Fix|LarannKiar|LarannKiar
 IronManGuns.esp|E4000-E4FFF|NV4 - Honey Badger REDUX|BethesdaCODModding|BethesdaCODModding
 IronManGuns.esp|E5000-E5FFF|GIAT FAMAS|FX0x01, EvTital, F34R, Ha_ru, Navaro|FX0x01, EvTital and others
 IronManGuns.esp|E6000-E6FFF|Glock 19X - Pistol|FX0x01, F34R, bodyacrypt, Navaro|FX0x01, F34R and others
-Gloomy Glass.esp|*|Gloomy Glass - All transparent materials revised|SpringHeelJon|SpringHeelJon
-GlovesOfTheCommonwealth.esp|*|Gloves of the Commonwealth - Equippable Gloves|fadingsignal|fadingsignal
-GoodneighborView.esp|*|Goodneighbor View|Glitchfinder|Glitchfinder
-GR123 West Tek Tactical Gloves.esp|*|West Tek Tactical Gloves|ghostrecon123|ghostrecon123
 IronManGuns.esp|E7000-E7FFF|Grease Gun SMG|Painter2099|Painter2099
-IronManGuns.esp|2000-2FFF|OTs-14 GROZA|ZavodArms|ZavodArms
-IronManGuns.esp|3000-3FFF|OTs-14 GROZA|ZavodArms|ZavodArms
-IronManGuns.esp|4000-4FFF|OTs-14 GROZA|ZavodArms|ZavodArms
-IronManGuns.esp|5000-5FFF|OTs-14 GROZA|ZavodArms|ZavodArms
-IronManGuns.esp|6000-6FFF|OTs-14 GROZA|ZavodArms|ZavodArms
-IronManGuns.esp|7000-7FFF|OTs-14 GROZA|ZavodArms|ZavodArms
-IronManGuns.esp|8000-8FFF|OTs-14 GROZA|ZavodArms|ZavodArms
-IronManGuns.esp|9000-9FFF|OTs-14 GROZA|ZavodArms|ZavodArms
-IronManGuns.esp|A000-AFFF|OTs-14 GROZA|ZavodArms|ZavodArms
-Gunner_Operator.esp|*|Gunner Operator|EvTital|EvTital
-Heavy BoS.esp|*|B-35C Heavy Brotherhood of Steel armor|xgamer468|xgamer468
-HiPolyFaces.esp|*|HiPoly Faces REDUX (Seamless Kit - CBBE - TWB - FG - AB)|SQr17|SQr17
-HiPolyFacesCompanionPlugin.esl|*|HiPoly Faces REDUX (Seamless Kit - CBBE - TWB - FG - AB)|SQr17|SQr17
-Hit Those Objects.esm|*|Hit Those Objects|bp42s|bp42s
 IronManGuns.esp|E8000-E8FFF|HK45C Mk24 Pistol|lkilgore14 sovereign|lkilgore14 sovereign
 IronManGuns.esp|E9000-E9FFF|HK45C Mk24 Pistol|lkilgore14 sovereign|lkilgore14 sovereign
 IronManGuns.esp|EA000-EAFFF|HK45C Mk24 Pistol|lkilgore14 sovereign|lkilgore14 sovereign
 IronManGuns.esp|EB000-EBFFF|Heckler und Koch - MP5 Complex|FX0x01, F34R, Navaro, luchadordev and others|FX0x01, F34R and others
 IronManGuns.esp|EC000-ECFFF|Heckler und Koch - UMP|FX0x01, Ha_ru, Navaro and others|FX0x01, Ha_ru and others
 IronManGuns.esp|ED000-EDFFF|HK MK23|Sovereign, Cadavver|Sovereign, Cadavver
-HoloHUD_4PA.esp|*|HoloHUD for Power Armor (ultrawide compatible)|Doppeltganger|Doppeltganger
-HUDFramework.esm|*|HUDFramework|registrator2000|registrator2000
-HuntingShotgun.esp|*|Hunting Shotgun|Painter2099|Painter2099
+IronManGuns.esp|EE000-EEFFF|Hk MP9 and Friends|Xamie, Cadavver|Xamie, Cadavver
+IronManGuns.esp|EF000-EFFFF|HK P30L|Cravez|Cravez
+IronManGuns.esp|F0000-F0FFF|HOWA type 20|BakedMuffin94|BakedMuffin94
+IronManGuns.esp|F1000-F1FFF|HS Produkt VHS-2 Rifle|Subleader|Subleader
 IronManGuns.esp|F2000-F2FFF|AnotherOne Huot Automatic Rifle|AnotherOne aka RetroPaladin|AnotherOne aka RetroPaladin
-InfiltratorSMG.esp|*|Infiltrator SMG|Degenerate Dak|Degenerate Dak
-Inst_Exoskeleton_R-20.esp|*|Institute EXO Suit|GhostFc3s, BZW, MyCart, nightfangofwolves|GhostFc3s, BZW and others
-IntroTweaks.esp|*|Intro Tweaks|elr0y7|elr0y7
+IronManGuns.esp|F3000-F3FFF|IMI Uzi - Smg|Subleader|Subleader
 IronManGuns.esp|F5000-F5FFF|NV4 - Honey Badger REDUX|BethesdaCODModding|BethesdaCODModding
-K9TacticalHarness.esp|*|K-9 Harness -- Tactical Body Armor and Backpack for Dogmeat|fadingsignal|fadingsignal
 IronManGuns.esp|F6000-F6FFF|AnotherOne PP-91 Kedr|AnotherOne aka RetroPaladin|AnotherOne aka RetroPaladin
-Keep Radiants In Commonwealth.esp|*|Keep Radiants in the Commonwealth UFO4P Version|Ungeziefi|Ungeziefi
-Krebs.esp|*|KREBS AK|FX0x01, Ha_ru, sava41, Oh Deer|FX0x01, Ha_ru and others
+IronManGuns.esp|F7000-F7FFF|Viper Armory Inc. Krait-6712 Pump-Action Shotgun|Scail|Scail
+IronManGuns.esp|F8000-F8FFF|Kriss Vector|ChopinWu|ChopinWu
 IronManGuns.esp|F9000-F9FFF|MW II KV Broadside|Alphaccca|Alphaccca
 IronManGuns.esp|FA000-FAFFF|338. Lapua Magnum Pack|lkilgore14 sovereign ronald|lkilgore14 sovereign ronald
 IronManGuns.esp|FB000-FBFFF|338. Lapua Magnum Pack|lkilgore14 sovereign ronald|lkilgore14 sovereign ronald
@@ -356,90 +252,61 @@ IronManGuns.esp|FC000-FCFFF|338. Lapua Magnum Pack|lkilgore14 sovereign ronald|l
 IronManGuns.esp|FD000-FDFFF|338. Lapua Magnum Pack|lkilgore14 sovereign ronald|lkilgore14 sovereign ronald
 IronManGuns.esp|FE000-FEFFF|338. Lapua Magnum Pack|lkilgore14 sovereign ronald|lkilgore14 sovereign ronald
 IronManGuns.esp|FF000-FFFFF|Accuracy International L96A1|TheBigLidowski|TheBigLidowski
-LaserReanim.esp|*|Vanilla Reanimation Project - Lasers|Rahneld|Rahneld
 IronManGuns.esp|100000-100FFF|Lee Enfield No.4 Mk.1 - Britain's Finest|asXas|asXas
-Legendary Mutation Messages Fix.esp|*|Legendary Mutation Messages Fix - Cut Content Restored|Crash|Crash
-Less Annoying Berry Mentats.esp|*|Less Annoying Berry Mentats|Old Nick|Old Nick
-Less intrusive tutorial.esp|*|Less intrusive tutorial|Zzyxzz|Zzyxzz
-Lightweight Lighting.esp|*|Lightweight Lighting - A weather and interior lighting overhaul|SpringHeelJon|SpringHeelJon
-LJacket.esp|*|Wanderer Jacket|Nutulator|Nutulator
 IronManGuns.esp|101000-101FFF|MW II Lockwood 300|Alphaca|Alphaca
-LooksMenu.esp|*|LooksMenu|Expired6978|Expired6978
-Lots More Facial Hair.esp|*|Lots More Facial Hair|Recluse|Recluse
-Lots More Female Hairstyles.esp|*|Lots More Female Hairstyles|Recluse|Recluse
-Lots More Male Hairstyles.esp|*|Lots More Male Hairstyles|Recluse|Recluse
-M&Aoptics.esp|*|MA Optics Pack|DegenerateDak and CSEP, DreadedJake|DegenerateDak and CSEP, DreadedJake
-IronManGuns.esp|E000-EFFF|AnotherOne M1 Carbine|AnotherOne aka RetroPaladin|AnotherOne aka RetroPaladin
+IronManGuns.esp|102000-102FFF|Smith and Wesson M-P 2.0|RRArchive|RRArchive
+IronManGuns.esp|103000-103FFF|M1928A1 Thompson - Day of Infamy|NWI, Noniac, Wardaddy, Ricoginger|NWI, Noniac and others
+IronManGuns.esp|104000-104FFF|M1928A1 Thompson - Day of Infamy|NWI, Noniac, Wardaddy, Ricoginger|NWI, Noniac and others
+IronManGuns.esp|105000-105FFF|M1928A1 Thompson - Day of Infamy|NWI, Noniac, Wardaddy, Ricoginger|NWI, Noniac and others
+IronManGuns.esp|106000-106FFF|M1928A1 Thompson - Day of Infamy|NWI, Noniac, Wardaddy, Ricoginger|NWI, Noniac and others
+IronManGuns.esp|107000-107FFF|M1928A1 Thompson - Day of Infamy|NWI, Noniac, Wardaddy, Ricoginger|NWI, Noniac and others
+IronManGuns.esp|108000-108FFF|M1928A1 Thompson - Day of Infamy|NWI, Noniac, Wardaddy, Ricoginger|NWI, Noniac and others
+IronManGuns.esp|109000-109FFF|M1928A1 Thompson - Day of Infamy|NWI, Noniac, Wardaddy, Ricoginger|NWI, Noniac and others
+IronManGuns.esp|10A000-10AFFF|M1928A1 Thompson - Day of Infamy|NWI, Noniac, Wardaddy, Ricoginger|NWI, Noniac and others
+IronManGuns.esp|10B000-10BFFF|M1928A1 Thompson - Day of Infamy|NWI, Noniac, Wardaddy, Ricoginger|NWI, Noniac and others
+IronManGuns.esp|10C000-10CFFF|M1928A1 Thompson - Day of Infamy|NWI, Noniac, Wardaddy, Ricoginger|NWI, Noniac and others
+IronManGuns.esp|10D000-10DFFF|M1928A1 Thompson - Day of Infamy|NWI, Noniac, Wardaddy, Ricoginger|NWI, Noniac and others
+IronManGuns.esp|10E000-10EFFF|M1928A1 Thompson - Day of Infamy|NWI, Noniac, Wardaddy, Ricoginger|NWI, Noniac and others
+IronManGuns.esp|10F000-10FFFF|M1928A1 Thompson - Day of Infamy|NWI, Noniac, Wardaddy, Ricoginger|NWI, Noniac and others
 IronManGuns.esp|110000-110FFF|Springfield Armory M1A|FX0x01, F34R, Navaro, luchadordev|FX0x01, F34R and others
 IronManGuns.esp|111000-111FFF|M1 Garand - A WWII Classic|asXas|asXas
 IronManGuns.esp|112000-112FFF|Agency Arms Benelli M2 - Shotgun|Subleader, Gage Broussard, Partisan, Oh Deer|Subleader and others
 IronManGuns.esp|113000-113FFF|Agency Arms Benelli M2 - Shotgun|Subleader, Gage Broussard, Partisan, Oh Deer|Subleader and others
 IronManGuns.esp|114000-114FFF|Agency Arms Benelli M2 - Shotgun|Subleader, Gage Broussard, Partisan, Oh Deer|Subleader and others
 IronManGuns.esp|115000-115FFF|Mossberg 590 - Shotgun|CADAVVER, Ardent|CADAVVER, Ardent
+IronManGuns.esp|116000-116FFF|M60 - M60E3 FO4|Nadie, i_code_i|Nadie, i_code_i
 IronManGuns.esp|117000-117FFF|M72 Gauss Rifle|TheBigLidowski|TheBigLidowski
-M8rDisablePipboyEffects.esp|*|FallUI - Inventory|m8r98a4f2|m8r98a4f2
-Mac10.esp|*|Ingram MAC-10|TheBigLidowski|TheBigLidowski
 IronManGuns.esp|118000-118FFF|Malyuk - Assault Rifle|FX0x01|FX0x01
 IronManGuns.esp|119000-119FFF|McMillan CS5 - A Standalone Sniper Rifle|ajhakra|ajhakra
 IronManGuns.esp|11A000-11AFFF|Makeshift Melee Weapon Pack|Degenerate Dak|Degenerate Dak
-MercenaryOutfits.esp|*|Merc Outfit Pack|HcG x Grill and TheFriedturkey|HcG x Grill and TheFriedturkey
-Metro Gas Masks.esp|*|Metro Gas Masks|Nutulator|Nutulator
-MGRemesh.esp|*|Dak's Assault Rifle Replacer REDUX (remesh)|Degenerate Dak|Degenerate Dak
 IronManGuns.esp|11B000-11BFFF|Industrial Electromagnetic Driver v2.0 (Anti-Materiel Gauss Rifle)|Micalov and The6thMessenger|Micalov and The6thMessenger
-MidnightCultFix.esp|*|Midnight Cult Fix|Glitchfinder|Glitchfinder
 IronManGuns.esp|11C000-11CFFF|Modular Infantry Energy Rifle|TheBigLidowski|TheBigLidowski
 IronManGuns.esp|11D000-11DFFF|MW19 VLK Rogue - M26 MASS|Alphaca|Alphaca
-Military Gorka Suit.esp|*|Military Gorka Suit|Nutulator|Nutulator
-Minigun.esp|*|MW Minigun|Alphaca|Alphaca
-minutemen_scout.esp|*|Tumbajamba's armor mods|tumbajamba|tumbajamba
-MinutemenEnforcer.esp|*|Minutemen Enforcer Armor|Ariesthe_ram|Ariesthe_ram
-MiscOutfitPackv2.esp|*|Capital Wasteland Outfit Pack|HcG x Grill and TheFriedturkey|HcG x Grill and TheFriedturkey
 IronManGuns.esp|11E000-11EFFF|MK18 CQBR|FX0x01, F34R, Navaro, Yukzx, Spiffy|FX0x01, F34R and others
-Modern Assassin.esp|*|Modern Assassin|NewerMind43|NewerMind43
-More_Clothes_Textures.esp|*|More Clothes and Textures|310N and Chrislor2882|310N and Chrislor2882
-MoreDCBounties.esp|*|More Diamond City Bounties|Glitchfinder|Glitchfinder
-MoreDiamondCityBounties_AlternativeActivationPrompts_Patch.esp|*|More Diamond City Bounties|Glitchfinder|Glitchfinder
-MoreWeathervanes.esp|*|More Weathervanes|Glitchfinder|Glitchfinder
 IronManGuns.esp|11F000-11FFFF|Mosin Nagant - Sniper Rifle|FX0x01, WarDaddy, Navaro, shavkacagarikia, Covadonga and others|FX0x01, WarDaddy and others
 IronManGuns.esp|120000-120FFF|Mossberg 500 Pump-Action Shotgun|TheBigLidowski|TheBigLidowski
 IronManGuns.esp|121000-121FFF|MP-443 Grach|ZavodArms|ZavodArms
-IronManGuns.esp|122000-122FFF|HK MP7A2|FafnyB and Laedenware|FafnyB and Laedenware
-Munitions - Advanced Calibers.esp|*|Munitions - Advanced Calibers (MAC)|deyen, STR4NGER_D4NGER|deyen, STR4NGER_D4NGER
-Munitions - An Ammo Expansion.esl|*|Munitions - Ammo Expansion Project|Crash and many others|Crash and many others
-Munitions - Vanilla Ammo Addon.esl|*|Munitions - Ammo Expansion Project|Crash and many others|Crash and many others
+IronManGuns.esp|122000-122FFF|HK MP7A2|FafnyB, Laedenware, GroveZ|FafnyB, Laedenware, GroveZ
+IronManGuns.esp|123000-123FFF|MP9 Pack - MP9-MP9N-TP9|FafnyB and GroveZ|FafnyB and GroveZ
 IronManGuns.esp|124000-124FFF|MW II Basilisk|Alphaca|Alphaca
+IronManGuns.esp|125000-125FFF|Modern Warfare 2019 - FAL - FN FAL|PIZZASPULUNKER, Argon|PIZZASPULUNKER, Argon
 IronManGuns.esp|126000-126FFF|Expansive Kalashnikov 3.2 - Staccato P M2011|BethesdaCODModding|BethesdaCODModding
-MW1Mike4.esp|*|MWM4 Ultimate Redux 1.6 (SoH)|BethesdaCODModding|BethesdaCODModding
 IronManGuns.esp|127000-127FFF|MW - AN94|BethesdaCODModding|BethesdaCODModding
 IronManGuns.esp|128000-128FFF|MW - AN94|BethesdaCODModding|BethesdaCODModding
 IronManGuns.esp|129000-129FFF|MW Heavy Weapons Pack|Alphaccca|Alphaccca
+IronManGuns.esp|12A000-12AFFF|MW2022 - Marlin 1895 (Lockwood MK2)|BlueeeenMoonEater, ohahahahe|BlueeeenMoonEater, ohahahahe
 IronManGuns.esp|12B000-12BFFF|MWIII - ACR platform|BethesdaCODModding|BethesdaCODModding
-IronManGuns.esp|F000-FFFF|MW2022 - M4|BethesdaCODModding|BethesdaCODModding
 IronManGuns.esp|12C000-12CFFF|Expansive Kalashnikov 3.2 - Staccato P M2011|BethesdaCODModding|BethesdaCODModding
 IronManGuns.esp|12D000-12DFFF|MOTM - Stoner Rifle-25 - SR25 - Knights Armaments - Glock 17 MOS-Glock 18|BethesdaCODModding|BethesdaCODModding
 IronManGuns.esp|12E000-12EFFF|Rheinmetall Maschinengewehr 34 (MG34) - MG 82 - Extras|BethesdaCODModding|BethesdaCODModding
 IronManGuns.esp|12F000-12FFFF|MW M19|xCADAVVER|xCADAVVER
-MWMpapa5.esp|*|MW - MP5 Submod|BethesdaCODModding|BethesdaCODModding
 IronManGuns.esp|130000-130FFF|MW - PP19 Bizon|BethesdaCODModding|BethesdaCODModding
-MWR_M4A1.esp|*|NV4 - Honey Badger REDUX|BethesdaCODModding|BethesdaCODModding
-MWR_M4A1_TR.esp|*|NV4 - Honey Badger REDUX|BethesdaCODModding|BethesdaCODModding
 IronManGuns.esp|131000-131FFF|MW II RPG-7|Alphaca|Alphaca
 IronManGuns.esp|132000-132FFF|MW - AS Val|BethesdaCODModding|BethesdaCODModding
-MyCart_Biohazard.esp|*|Biohazard Suit Redux|EvTital, MyCart|EvTital, MyCart
-N99CPistol.esp|*|N99C - Custom 10mm Pistol|C1PH3RR|C1PH3RR
-NCRArmourPack.esl|*|NCR Outfit Pack|TheFriedturkey and HcGxGrill|TheFriedturkey and HcGxGrill
-NCRDesertRavenArmor.esp|*|NCR Desert Raven Armor|Shadowliger|Shadowliger
 IronManGuns.esp|133000-133FFF|AnotherOne NDR Rifle|AnotherOne aka RetroPaladin|AnotherOne aka RetroPaladin
-NeoClassicNukaCola.esp|*|F4NV - Neo Classic Nuka Cola|Painter2099|Painter2099
-Nexus_PMC.esp|*|Private Military Company - PMC|EvTital, TomaHawk, Neto, HeroicPie, i_Code_i, Cyrisus|EvTital, TomaHawk and others
-NiceBush.esp|*|NXGEN - Nice Bush|TommyCreo|TommyCreo
-No Industrial Smoke v1.0.esp|*|No Industrial Smoke|RottenBeefJerky|RottenBeefJerky
-No Sneaking in Power Armor.esp|*|No Sneaking in Power Armor|bp42s|bp42s
-NoDialogueAutoRotAndForcedPos.esp|*|Dialogue Camera - No Forced Auto Rotation and Backward Positioning - Player Turns Away Glitch Fix|LarannKiar|LarannKiar
-Nox Outfit.esp|*|Nox Outfit|FafnyB aka Fafnesbane|FafnyB aka Fafnesbane
 IronManGuns.esp|134000-134FFF|COBRA - Officer's Revolver|7Ramhat|7Ramhat
-OutlineWorkshopShader.esp|*|Outline Workshop Highlight Only|LarannKiar|LarannKiar
-PD_LowerWeapon.esp|*|Automatically Lowered Weapons|pauderek|pauderek
+IronManGuns.esp|135000-135FFF|OTs-33 Pernach - Pistol|FX0x01, Hitman47101|FX0x01, Hitman47101
+IronManGuns.esp|136000-136FFF|MWIII - Riveter - Omni .410|MarcoTheGrey|MarcoTheGrey
 IronManGuns.esp|137000-137FFF|Heavy Soviet Shotgun - KS23 - Another Another Millenia|Pig|Pig
 IronManGuns.esp|138000-138FFF|Heavy Soviet Shotgun - KS23 - Another Another Millenia|Pig|Pig
 IronManGuns.esp|139000-139FFF|Heavy Soviet Shotgun - KS23 - Another Another Millenia|Pig|Pig
@@ -448,43 +315,18 @@ IronManGuns.esp|13B000-13BFFF|Heavy Soviet Shotgun - KS23 - Another Another Mill
 IronManGuns.esp|13C000-13CFFF|Heavy Soviet Shotgun - KS23 - Another Another Millenia|Pig|Pig
 IronManGuns.esp|13D000-13DFFF|Heavy Soviet Shotgun - KS23 - Another Another Millenia|Pig|Pig
 IronManGuns.esp|13E000-13EFFF|Heavy Soviet Shotgun - KS23 - Another Another Millenia|Pig|Pig
-PipeReanim-AdditionalTR.esp|*|Vanilla Reanimation Project - Pipe|Rahneld|Rahneld
-PipeReanim.esp|*|Vanilla Reanimation Project - Pipe|Rahneld|Rahneld
-PistolReanims.esp|*|Vanilla Reanimation Project - Pistol|Rahneld|Rahneld
-plasmaproject.esp|*|The Plasma Project|dpillari|dpillari
-PMOutfitPack.esl|*|Project Mojave Outfit Pack|TheFriedturkey and HcGxGrill|TheFriedturkey and HcGxGrill
-PoliceWeaponPack.esp|*|AnotherOne's Police Weapon Pack|AnotherOne aka RetroPaladin|AnotherOne aka RetroPaladin
-ppf.esm|*|Previsibines Repair Pack Stable Branch - PRP|BenRierimanu|BenRierimanu
 IronManGuns.esp|13F000-13FFFF|AnotherOne PPS-43|AnotherOne aka RetroPaladin|AnotherOne aka RetroPaladin
 IronManGuns.esp|140000-140FFF|AnotherOne PPSh-41|AnotherOne aka RetroPaladin|AnotherOne aka RetroPaladin
-ProjectHelljumper.esp|*|ODST Battle Armor|Darkman, Nova, Soda, Spiff, Scrivener|Darkman, Nova and others
-ProtectronPodOverhaulWithLights.esp|*|Classic Protectron Pod Overhaul|ScottyX2|ScottyX2
-prp.esp|*|Previsibines Repair Pack Stable Branch - PRP|BenRierimanu|BenRierimanu
 IronManGuns.esp|141000-141FFF|Institute Pulse Carbine|Degenerate Dak|Degenerate Dak
-RailroadHeavy.esp|*|Tumbajamba's armor mods|tumbajamba|tumbajamba
-Rangergearnew.esp|*|NCR Ranger Veteran Armor|DogtoothCG, Unoctium|DogtoothCG, Unoctium
-RAW INPUT.esp|*|RAW INPUT - The Ultimate Mouse Sensitivity Fix|IceKK|IceKK
-RE_Pack_BSAA.esp|*|RE Pack - (Gunner Replacer)|EvTital|EvTital
-RE_Pack_USS.esp|*|RE Pack - (Gunner Replacer)|EvTital|EvTital
+IronManGuns.esp|142000-142FFF|QBZ-191 QBZ-192 QBU-191|ChopinWu|ChopinWu
 IronManGuns.esp|143000-143FFF|Reaper of Pantheon|7Ramhat|7Ramhat
-Recon Suit by NewerMind43.esp|*|Recon Suit__CBBE__Body Slide|NewerMind43|NewerMind43
-RED.esp|*|Roleplayer's Expanded Dialogue (RED)|ProfMajkowski|ProfMajkowski
-REFramework.esm|*|Random Encounter Framework|Glitchfinder|Glitchfinder
 IronManGuns.esp|144000-144FFF|Remington Model 700|TheBigLidowski|TheBigLidowski
-IronManGuns.esp|10000-10FFF|Remington Model 870 Shotgun|Chrislor2882|Chrislor2882
-Retro Radio Replacer.esp|*|Retro Radio Replacer|Spifferino|Spifferino
-Revolvers of the wasteland.esp|*|Revolvers of the Wasteland (.44 magnum - Python - Taurus 66 - Single Action Army - .32 pistol pack)|Gecko In A Can 77|Gecko In A Can 77
-RifleReanim.esp|*|Vanilla Reanimation Project - Rifle|Rahneld|Rahneld
+IronManGuns.esp|145000-145FFF|Remington Model 11 - Shotgun|Subleader and Egorprotonov|Subleader and Egorprotonov
 IronManGuns.esp|146000-146FFF|Handmade Rocket Rifle|Degenerate Dak|Degenerate Dak
 IronManGuns.esp|147000-147FFF|AnotherOne RSh-12|AnotherOne aka RetroPaladin|AnotherOne aka RetroPaladin
-RU556.esp|*|RU556 - Assault rifle|FX0x01, F34R, Navaro and others|FX0x01, F34R and others
+IronManGuns.esp|148000-148FFF|Ruger Mini-14|Ardent|Ardent
 IronManGuns.esp|149000-149FFF|MW Rytec AMR - Barret XM109|Alphaca|Alphaca
-Schotel22.esp|*|MW2022 - Ultimate Scar Family|BethesdaCODModding|BethesdaCODModding
-Scopes.esp|*|Scopes Framework|Scrivener07|Scrivener07
-Secret Service Armor.esp|*|Secret Service Armor|NewerMind43 and Captain-Ultima|NewerMind43 and Captain-Ultima
-SF Beards N Staches.esp|*|Beards N' Staches - A Facial Hair Expansion|iSiralex|iSiralex
 IronManGuns.esp|14A000-14AFFF|Sidearms of the Wasteland (Classic 10mm - Wattz 1000 - Glock 86 - 45 pistol (1911) - 9mm pistol (Hi Power) - Beretta 92)|Gecko In A Can 77|Gecko In A Can 77
-SigSauer127.esp|*|12.7mm Pistol (Sig Sauer P127)|Painter2099|Painter2099
 IronManGuns.esp|14B000-14BFFF|SIG Sauer Pistol Pack - P220-P226-P320-P322-P365|FafnyB, Laedenware, GroveZ|FafnyB, Laedenware, GroveZ
 IronManGuns.esp|14C000-14CFFF|SIG Sauer Pistol Pack - P220-P226-P320-P322-P365|FafnyB, Laedenware, GroveZ|FafnyB, Laedenware, GroveZ
 IronManGuns.esp|14D000-14DFFF|SIG Sauer Pistol Pack - P220-P226-P320-P322-P365|FafnyB, Laedenware, GroveZ|FafnyB, Laedenware, GroveZ
@@ -522,58 +364,263 @@ IronManGuns.esp|16C000-16CFFF|SIG Sauer Pistol Pack - P220-P226-P320-P322-P365|F
 IronManGuns.esp|16D000-16DFFF|SIG Sauer Pistol Pack - P220-P226-P320-P322-P365|FafnyB, Laedenware, GroveZ|FafnyB, Laedenware, GroveZ
 IronManGuns.esp|16E000-16EFFF|SIG Sauer Pistol Pack - P220-P226-P320-P322-P365|FafnyB, Laedenware, GroveZ|FafnyB, Laedenware, GroveZ
 IronManGuns.esp|16F000-16FFFF|SIG Sauer Pistol Pack - P220-P226-P320-P322-P365|FafnyB, Laedenware, GroveZ|FafnyB, Laedenware, GroveZ
-Simple Everyone's Best Friend.esp|*|Simple Everyone's Best Friend|SoleVaultBoy|SoleVaultBoy
-Simple FOV Slider.esp|*|Simple FOV Slider|SoleVaultBoy|SoleVaultBoy
 IronManGuns.esp|170000-170FFF|Sjogren Inertia - Swede Dreams are Made of These|asXas|asXas
 IronManGuns.esp|171000-171FFF|Miniguns Rebirth|Skibadaa|Skibadaa
 IronManGuns.esp|172000-172FFF|Machineguns Rebirth|Skibadaa|Skibadaa
-Skb_RiflesRebirth.esp|*|Rifles Rebirth|Skibadaa|Skibadaa
-SKKFastStartNewGame.esp|*|SKK Fast Start new game (Fallout 4)|SKKmods|SKKmods
 IronManGuns.esp|173000-173FFF|AnotherOne SKS Type 56|AnotherOne aka RetroPaladin|AnotherOne aka RetroPaladin
-SleekStylesPack.esp|*|Sleek Styles - a Hairstyle Pack|Everglaid|Everglaid
 IronManGuns.esp|174000-174FFF|Dak's Shoulder Mounted Machinegun (M2)|Degenerate Dak|Degenerate Dak
 IronManGuns.esp|175000-175FFF|Shoulder Mounted Machine Gun - Rat Runners Arsenal|Spadey, Jhardingame|Spadey, Jhardingame
 IronManGuns.esp|176000-176FFF|Anti-Materiel Rifle - Rat Runners Arsenal|Spadey, Diakyuto, mmacola1|Spadey, Diakyuto, mmacola1
+IronManGuns.esp|177000-177FFF|BT SPR - Sniper Rifle|Mattias H NovaFinch and Subleader|Mattias H NovaFinch and Subleader
 IronManGuns.esp|178000-178FFF|SR-1MP Gyrza (6P53) REDUX|ZavodArms|ZavodArms
 IronManGuns.esp|179000-179FFF|SR-2 Veresk|xCADAVVER|xCADAVVER
-SSTHazmatSuitImproved.esp|*|Hazmat Suit Improved|Spifferino|Spifferino
-Stalker Suit.esp|*|Stalker|Newermind43|Newermind43
-StealthSuitDrk.esp|*|Stealth Suit - New Vegas|Darkman, NovaFinch|Darkman, NovaFinch
 IronManGuns.esp|17A000-17AFFF|AnotherOne Sten Mk II|AnotherOne aka RetroPaladin|AnotherOne aka RetroPaladin
+IronManGuns.esp|17B000-17BFFF|STG-60|Davis237|Davis237
 IronManGuns.esp|17C000-17CFFF|STREETSWEEPER|xCADAVVER|xCADAVVER
 IronManGuns.esp|17D000-17DFFF|MW II Strela-P|Alphaca|Alphaca
 IronManGuns.esp|17E000-17EFFF|AnotherOne Suomi KP-31|AnotherOne aka RetroPaladin|AnotherOne aka RetroPaladin
-SuperMutantEquality.esp|*|Super Mutant Equality a Super Mutant Weapon Expansion|BrainstormEpilog|BrainstormEpilog
-survivalist_armor.esp|*|Tumbajamba's armor mods|tumbajamba|tumbajamba
 IronManGuns.esp|17F000-17FFFF|SVD - Dragunov Sniper Rifle|ZAVOD ARMS|ZAVOD ARMS
 IronManGuns.esp|180000-180FFF|SVT-40|asXas and Ha_ru|asXas and Ha_ru
 IronManGuns.esp|181000-181FFF|T6M's 357-Magnum|The6thmessenger|The6thmessenger
+IronManGuns.esp|182000-182FFF|T6M's Anti-Air Launcher (Fliegerfaust and Such)|The6thMessenger|The6thMessenger
 IronManGuns.esp|183000-183FFF|T6M's Express Rifle|The6thMessenger|The6thMessenger
 IronManGuns.esp|184000-184FFF|AEC19 Laser Cannon|The6thMessenger|The6thMessenger
 IronManGuns.esp|185000-185FFF|XM197 Anti-Materiel 'Payload' Rifle|The6thMessenger|The6thMessenger
-T6M_PumpShotgunV2.esp|*|T6M's Pump-Action Shotgun|The6thMessenger|The6thMessenger
-T6M_SS-MG.esp|*|Salvaged Sentrybot Weapon - Microgun 3.0|The6thMessenger|The6thMessenger
 IronManGuns.esp|186000-186FFF|M20A1 Whalegun Anti-Tank Rifle (Beyond Citadel)|The6thMessenger|The6thMessenger
 IronManGuns.esp|187000-187FFF|Objective Rifle (OICW)|Dak and Friends|Dak and Friends
 IronManGuns.esp|188000-188FFF|Remington ACR|SalientPhantom|SalientPhantom
-TacticalCourser_Standalone.esp|*|Tactical Courser|GhostFC3S, MYCART, BZW|GhostFC3S, MYCART, BZW
-TacticalReload.esm|*|Tactical Reload|Bwones|Bwones
 IronManGuns.esp|189000-189FFF|Tavor X95|FX0x01|FX0x01
 IronManGuns.esp|18A000-18AFFF|That Gun of the Wasteland (.223 Pistol - 556 Pistol - PKD Blaster)|Gecko In A Can 77|Gecko In A Can 77
+IronManGuns.esp|18B000-18BFFF|Universal Sporting Shotgun - USAS-12|Antistar, Hitman47101, Wardaddy, Diacute|Antistar and others
+IronManGuns.esp|18C000-18CFFF|The Varmint Shotgun (.410 Shotgun)|DegenerateDak and CSEP|DegenerateDak and CSEP
+IronManGuns.esp|18D000-18DFFF|Viper-6610 - Innovative 10mm pistol|Scail|Scail
+IronManGuns.esp|18E000-18EFFF|Wastelander's XM2076|giggity12345|giggity12345
+IronManGuns.esp|18F000-18FFFF|Wattz 3000 mkII Laser gun|Painter2099|Painter2099
+IronManGuns.esp|190000-190FFF|Wattz Laser Gun (Legacy)|Painter2099|Painter2099
+IronManGuns.esp|191000-191FFF|Welrod Mk II - Well here is my rod|asXas|asXas
+IronManGuns.esp|192000-192FFF|MW2023 - Katt-AMR|Winter|Winter
+IronManGuns.esp|193000-193FFF|MW2023 - Katt-AMR|Winter|Winter
+IronManGuns.esp|194000-194FFF|MW2023 - Katt-AMR|Winter|Winter
+IronManGuns.esp|195000-195FFF|X12 Plasmacaster|TheBigLidowski|TheBigLidowski
+IronManGuns.esp|196000-196FFF|AnotherOne YK42B Reborn|AnotherOne aka RetroPaladin|AnotherOne aka RetroPaladin
+IronManGuns.esp|197000-197FFF|ZENIT RE-REDUX - AK-74M - AKM - AK-12|ZavodArms|ZavodArms
+3dscopes.esp|*|See Through Scopes|henkspamadres|henkspamadres
+45autoPistol.esp|*|.45 Auto Pistol (Colt M1911)|Painter2099|Painter2099
+9mmPistol.esp|*|9mm Pistol (Browning Hi-Power) Redux|Painter2099|Painter2099
+[COD]BO6_Fresno.esp|*|Black Ops 6 - FFAR|WarfightersWorkshop|WarfightersWorkshop
+[COD]BO6_Fresno_TacticalReload.esp|*|Black Ops 6 - FFAR|WarfightersWorkshop|WarfightersWorkshop
+[FV20] Piotr Purge Masks.esp|*|The Purge Mask Collection|NCRranger5x|NCRranger5x
+AdvancedHazmat.esp|*|Advanced Hazmat Suit - Old World Addon Project|Old World Addon Project Team|Old World Addon Project Team
+Aks of the wasteland.esp|*|AKs of the Wasteland (Chinese Assault Rifle - Galil - AKs Pack)|Geckoinacan77|Geckoinacan77
+ALR - All DLC.esp|*|Automated Loadscreen Replacer (ALR)|Hudddd, Sranger|Hudddd, Sranger
+ALR.esp|*|Automated Loadscreen Replacer (ALR)|Hudddd, Sranger|Hudddd, Sranger
+Alternative Activation Prompts.esp|*|Alternative Activation Prompts|SoleVaultBoy|SoleVaultBoy
+AntiqueGauss.esp|*|Magnetic Coils And Capacitors - A Gauss Rifle Retexture|Gmoi|Gmoi
+ar500.esp|*|AR500 Tactical vests|GhostFc3s|GhostFc3s
+AssetsTumbajumba.esp|*|Tumbajamba's armor mods|tumbajamba|tumbajamba
+AssualtReanim.esp|*|(OBSOLITE _ DEPRECATED) Vanilla Reanimation Project - Assault|Rahneld|Rahneld
+AttachPack.esp|*|The Attachment Pack|DegenerateDak and Pig|DegenerateDak and Pig
+AttPackExpantion.esp|*|Attachment Pack Unofficial Expansion and Refinement|micalov|micalov
+AzarPonytailHairstyles.esp|*|Ponytail Hairstyles by Azar v3.0|Azar|Azar
+BakaFramework.esm|*|Baka Framework|shad0wshayd3|shad0wshayd3
+BakaFullscreenPipboy.esm|*|Baka Fullscreen Pip-Boy and Quick-Boy|shad0wshayd3|shad0wshayd3
+ballisticproject2k.esp|*|The Ballistic Series|dpillari|dpillari
+Base + DLC FaceGen - BDFPV.esp|*|FO4 BaseGame Plus DLC's All Facegens|Starkilla1979 aka BlackDragonFPV|Starkilla1979
+Better Landscape Grass.esp|*|Better Landscape Grass|flecked|flecked
+Black Widow Suit.esp|*|Black Widow Suit - CBBE - Body Slide|Newermind43|Newermind43
+BloodFixes.esm|*|Blood Fixes|Glitchfinder|Glitchfinder
+BNS Landscape.esp|*|Boston Natural Surroundings|Silverfox600|Silverfox600
+BNS Trees.esp|*|Boston Natural Surroundings|Silverfox600|Silverfox600
+BO24coslo.esp|*|Black Ops 6 - Colt 723|BethesdaCODModding|BethesdaCODModding
+BO24coslo_TacticalReload.esp|*|Black Ops 6 - Colt 723|BethesdaCODModding|BethesdaCODModding
+BOS_overhaul.esp|*|Brotherhood of Steel Armor Overhaul|GhostFC3S, MYCART, BZW|GhostFC3S, MYCART, BZW
+BPDRiot.esp|*|Boston Riot Armor|AriesThe_Ram|AriesThe_Ram
+CBBE.esp|*|Caliente's Beautiful Bodies Enhancer -CBBE-|Ousnius and Caliente|Ousnius and Caliente
+CHALLENGES.esm|*|CHALLENGES - F4NV|bp42s|bp42s
+ChineseStealthSuit.esp|*|Chinese Stealth Suit|DogtoothCG, Unoctium|DogtoothCG, Unoctium
+CombatRifleAttachment+WeaponryExpansion.esp|*|Combat Rifle Attachment And Weaponry Expansion - Rat Runners Arsenal|Spadey|Spadey
+CommonwealthEncounterPack.esp|*|Commonwealth Encounter Pack|Glitchfinder|Glitchfinder
+Community Fixes Merged.esp|*|Community Fixes Merged|The Community|The Community
+CompanionStatus-Settings.esp|*|Companion Status HUD - MCM Settings Menu With Hotkey|m8r98a4f2|m8r98a4f2
+CompanionStatus.esp|*|Companion Status HUD|registrator2000|registrator2000
+Consistent Power Armor Overhaul.esp|*|Consistent Power Armor Overhaul|Bordraw|Bordraw
+Crocodile Hairstyle.esp|*|Crocodile Hairstyle|NeonQueen|NeonQueen
+CROSS_2077.esp|*|CROSS_2077|Niero|Niero
+CROSS_BrotherhoodRecon.esp|*|CROSS_BrotherhoodRecon|Niero|Niero
+CROSS_CoA.esl|*|CROSS_Chosen_Of_Atom|Niero|Niero
+CROSS_CourserStrigidae.esp|*|CROSS_Courser Strigidae|Niero|Niero
+CROSS_InstituteExpeditionarySuit.esp|*|CROSS_InstituteExpeditionarySuit|Niero|Niero
+CROSS_MojaveManhunter.esp|*|CROSS_MojaveManhunter|Niero|Niero
+CROSS_ReducedLaserSmoke.esp|*|CROSS Crit Gore-verhaul|Niero|Niero
+CROSS_VertibirdFlightsuit.esl|*|CROSS_VertibirdFlightsuit|Niero|Niero
+CW-NVLMG.esp|*|The Light Machine Gun - Fallout New Vegas LMG|Commonwealth Weaponry|Commonwealth Weaponry
+CW127MMSMG.esp|*|12.7mm SMG - Fallout New Vegas|Commonwealth Weaponry|Commonwealth Weaponry
+CWBrotherhoodOutfits.esl|*|Capital Wasteland Brotherhood Outfits|HcGxGrill, TheFriedTurkey|HcGxGrill, TheFriedTurkey
+CWHuntingShotgun.esp|*|Hunting Shotgun - A New Vegas Classic - Remington 870|Commonwealth Weaponry|Commonwealth Weaponry
+CWMakeshiftScoutRifle.esp|*|Makeshift Scout Rifle - A Scrappy Gun Mod|Commonwealth Weaponry|Commonwealth Weaponry
+CWMP5.esp|*|Cold War - MP5|BethesdaCODModding|BethesdaCODModding
+CWOutfitPackPart2.esl|*|Capital Wasteland Outfit Pack Part II|TheFriedturkey and HcGxGrill|TheFriedturkey and HcGxGrill
+CWRaiders.esl|*|Capital Wasteland Raider Pack|DogtoothCG, TheFriedturkey, HcGxGrill|DogtoothCG and others
+CyberPunk Suit by NewerMind43.esp|*|CyberPunk Suit - CBBE - BodySlide|newermind 43|newermind 43
+D50AE.esp|*|Deagle .50 AE|CADAVVER|CADAVVER
+DakBAR.esp|*|The Automatic Rifle (Colt Monitor BAR)|DegenerateDak and CSEP|DegenerateDak and CSEP
+DakHomemadeVityaz.esp|*|Handmade Assault SMG (Raider Vityaz)|DegenerateDak and CSEP|DegenerateDak and CSEP
+DakLolife.esp|*|The Handmade Pistol (Metro Lolife)|Dak and Pog|Dak and Pog
+DakPoliceShotgun.esp|*|Police Shotgun (Remington 870)|Dak and Peg|Dak and Peg
+DakRevolverRifle.esp|*|Vintage Revolver Rifle|DegenerateDak and CSEP|DegenerateDak and CSEP
+DakWin1907.esp|*|Cowboy Carbine (Winchester Model 1907)|DegenerateDak and CSEP|DegenerateDak and CSEP
+dcc-molotov-nerf.esp|*|Molotov Cocktail Nerf|darkconsole|darkconsole
+dD-Enhanced Blood Basic.esp|*|Enhanced Blood Textures|dDefinder|dDefinder
+DiaDKS.esp|*|DKS Sniper Rifle - DKS-501 Sniper Rifle Redux|Diacute, Miru|Diacute, Miru
+Diamond City Supplements.esm|*|Diamond City Supplements|bp42s|bp42s
+DiamondCityBillboards.esp|*|Diamond City Billboards|Glitchfinder|Glitchfinder
+DLC Timing.esp|*|DLC Timing|Jonx0r|Jonx0r
+Dogmeat Follow Behind.esp|*|Dogmeat Follow Behind|kraag|kraag
+DP_CaravanShotgun.esp|*|Caravan Shotgun|Painter2099|Painter2099
+dpjetandxcell.esl|*|HD Chems Project_Jet and Xcell|dpillari|dpillari
+dppsychoandmedx.esl|*|HD Chems Project_Psycho and MedX|dpillari|dpillari
+DT_GunnerOutfitPack.esp|*|Gunner Outfit Pack (STANDALONE)|Defalt, Mavmanzero|Defalt, Mavmanzero
+DT_MercOutfitPack.esp|*|Mercenary Outfit Pack (STANDALONE)|DefaltTheFixer|DefaltTheFixer
+DT_WinterGunnerOutfits.esp|*|Winterized Gunner Outfit Pack (STANDALONE)|Defalt|Defalt
+Dynamic Activation Key.esp|*|Dynamic Activation Key|SoleVaultBoy|SoleVaultBoy
+EAMR.esp|*|Eyewear and mask retexture|Castell|Castell
+ElevatorDirectionIndicator.esp|*|Elevator Direction Indicator Fix|morita_K|morita_K
+Enclave_Operator.esp|*|Enclave Operator|EvTital|EvTital
+Enhanced Vanilla Armor and Clothing.esp|*|Enhanced Vanilla Armor and Clothing - EVAC|DoubleYou|DoubleYou
+Enhanced Vanilla Plants.esp|*|Enhanced Vanilla Plants|DoubleYou|DoubleYou
+ESPExplorerFO4.esp|*|P71 In Game Shop Mod Explorer|perchik71|perchik71
+Ev_CPA10.esp|*|Gunner Armor Expansion|EvTital|EvTital
+F3metalarmor.esp|*|Fallout 4 Capital Wasteland Classic Metal Armor|xgamer486|xgamer486
+Face Fixes - All in One.esp|*|Face Fixes - All in One|rsm000rsm|rsm000rsm
+fakeInt.esp|*|Extended Fake Interiors - Commonwealth buildings fixes|Xeniu|Xeniu
+fakeInt_Boston.esp|*|Extended Fake Interiors - Commonwealth buildings fixes|Xeniu|Xeniu
+fakeInt_DLC.esp|*|Extended Fake Interiors - Commonwealth buildings fixes|Xeniu|Xeniu
+Fatigues Extended - FO.esp|*|Fatigues Extended - Military Outfits and Reinforcement Abilities|Nutulator|Nutulator
+Fixed Gobo Effects.esp|*|Fixed Gobo Effects|Ablaze666|Ablaze666
+flamerproject2k.esp|*|The Flamer Project|dpillari|dpillari
+Flashlight Stealth Fix.esp|*|Flashlight Stealth Fix|eclix|eclix
+Flutter Flicker Fixer For Foliage.esp|*|Flutter Flicker Fixer For Foliage|DoubleYou|DoubleYou
+FO4ParticlePatch.esp|*|Fallout 4 Particle Patch - No More Glowing Objects|fadingsignal|fadingsignal
+FOLON - Webley1913.esp|*|Fallout London - Webley 1913|TeamFOLON|TeamFOLON
+FOLON_Bren.esp|*|Fallout London - Bren Gun|TeamFOLON|TeamFOLON
+FOLON_Bren_Addon.esp|*|AnotherOne's Bren LMG Addon|AnotherOne aka RetroPaladin|AnotherOne aka RetroPaladin
+FOLON_SA_Plated_Leathers.esp|*|Fallout London - Plated Leathers|Team FOLON|Team FOLON
+FS_SunglassesJulboVermont.esp|*|Julbo Vermont Classic Sunglasses|fadingsignal|fadingsignal
+FS_SunglassesWarbyGriffin.esp|*|Warby Parker Griffin Sunglasses and Eyeglasses|fadingsignal|fadingsignal
+FV20_DreadHG.esp|*|Dread HeadGear Pack V1d|NCRranger5x|NCRranger5x
+FV20_RSS.esp|*|Rainbow Six Siege Armor Depository|NCRranger5x aka FoVet|NCRranger5x aka FoVet
+FV20_TheLonerPack.esp|*|The Loner Gear Pack|NCRranger5x|NCRranger5x
+G36Complex.esp|*|Heckler und Koch - G36 Complex|FX0x01, Ha_ru, Navaro|FX0x01, Ha_ru, Navaro
+G_Survivalist.esp|*|Survivalist Armor|g324|g324
+Galac-TactREDUX.esp|*|Tactical Military Equipment (Galac-Tac Redux )|GhostFc3s, Nimrout512, MyCart, nightfangofwolves|GhostFc3s and others
+GeneralAtomicsMrGutsyGuards.esp|*|General Atomics Galleria Speaking Guard Gutsy Voice Fix|LarannKiar|LarannKiar
+Gloomy Glass.esp|*|Gloomy Glass - All transparent materials revised|SpringHeelJon|SpringHeelJon
+GlovesOfTheCommonwealth.esp|*|Gloves of the Commonwealth - Equippable Gloves|fadingsignal|fadingsignal
+GoodneighborView.esp|*|Goodneighbor View|Glitchfinder|Glitchfinder
+GR123 West Tek Tactical Gloves.esp|*|West Tek Tactical Gloves|ghostrecon123|ghostrecon123
+Gunner_Operator.esp|*|Gunner Operator|EvTital|EvTital
+Heavy BoS.esp|*|B-35C Heavy Brotherhood of Steel armor|xgamer468|xgamer468
+HiPolyFaces.esp|*|HiPoly Faces REDUX (Seamless Kit - CBBE - TWB - FG - AB)|SQr17|SQr17
+HiPolyFacesCompanionPlugin.esl|*|HiPoly Faces REDUX (Seamless Kit - CBBE - TWB - FG - AB)|SQr17|SQr17
+Hit Those Objects.esm|*|Hit Those Objects|bp42s|bp42s
+HoloHUD_4PA.esp|*|HoloHUD for Power Armor (ultrawide compatible)|Doppeltganger|Doppeltganger
+HUDFramework.esm|*|HUDFramework|registrator2000|registrator2000
+HuntingShotgun.esp|*|Hunting Shotgun|Painter2099|Painter2099
+InfiltratorSMG.esp|*|Infiltrator SMG|Degenerate Dak|Degenerate Dak
+Inst_Exoskeleton_R-20.esp|*|Institute EXO Suit|GhostFc3s, BZW, MyCart, nightfangofwolves|GhostFc3s, BZW and others
+IntroTweaks.esp|*|Intro Tweaks|elr0y7|elr0y7
+K9TacticalHarness.esp|*|K-9 Harness -- Tactical Body Armor and Backpack for Dogmeat|fadingsignal|fadingsignal
+Keep Radiants In Commonwealth.esp|*|Keep Radiants in the Commonwealth UFO4P Version|Ungeziefi|Ungeziefi
+Krebs.esp|*|KREBS AK|FX0x01, Ha_ru, sava41, Oh Deer|FX0x01, Ha_ru and others
+LaserReanim.esp|*|Vanilla Reanimation Project - Lasers|Rahneld|Rahneld
+Legendary Mutation Messages Fix.esp|*|Legendary Mutation Messages Fix - Cut Content Restored|Crash|Crash
+Less Annoying Berry Mentats.esp|*|Less Annoying Berry Mentats|Old Nick|Old Nick
+Less intrusive tutorial.esp|*|Less intrusive tutorial|Zzyxzz|Zzyxzz
+Lightweight Lighting.esp|*|Lightweight Lighting - A weather and interior lighting overhaul|SpringHeelJon|SpringHeelJon
+LJacket.esp|*|Wanderer Jacket|Nutulator|Nutulator
+LooksMenu.esp|*|LooksMenu|Expired6978|Expired6978
+Lots More Facial Hair.esp|*|Lots More Facial Hair|Recluse|Recluse
+Lots More Female Hairstyles.esp|*|Lots More Female Hairstyles|Recluse|Recluse
+Lots More Male Hairstyles.esp|*|Lots More Male Hairstyles|Recluse|Recluse
+M&Aoptics.esp|*|MA Optics Pack|DegenerateDak and CSEP, DreadedJake|DegenerateDak and CSEP, DreadedJake
+M8rDisablePipboyEffects.esp|*|FallUI - Inventory|m8r98a4f2|m8r98a4f2
+Mac10.esp|*|Ingram MAC-10|TheBigLidowski|TheBigLidowski
+MercenaryOutfits.esp|*|Merc Outfit Pack|HcG x Grill and TheFriedturkey|HcG x Grill and TheFriedturkey
+Metro Gas Masks.esp|*|Metro Gas Masks|Nutulator|Nutulator
+MGRemesh.esp|*|Dak's Assault Rifle Replacer REDUX (remesh)|Degenerate Dak|Degenerate Dak
+MidnightCultFix.esp|*|Midnight Cult Fix|Glitchfinder|Glitchfinder
+Military Gorka Suit.esp|*|Military Gorka Suit|Nutulator|Nutulator
+Minigun.esp|*|MW Minigun|Alphaca|Alphaca
+minutemen_scout.esp|*|Tumbajamba's armor mods|tumbajamba|tumbajamba
+MinutemenEnforcer.esp|*|Minutemen Enforcer Armor|Ariesthe_ram|Ariesthe_ram
+MiscOutfitPackv2.esp|*|Capital Wasteland Outfit Pack|HcG x Grill and TheFriedturkey|HcG x Grill and TheFriedturkey
+Modern Assassin.esp|*|Modern Assassin|NewerMind43|NewerMind43
+More_Clothes_Textures.esp|*|More Clothes and Textures|310N and Chrislor2882|310N and Chrislor2882
+MoreDCBounties.esp|*|More Diamond City Bounties|Glitchfinder|Glitchfinder
+MoreDiamondCityBounties_AlternativeActivationPrompts_Patch.esp|*|More Diamond City Bounties|Glitchfinder|Glitchfinder
+MoreWeathervanes.esp|*|More Weathervanes|Glitchfinder|Glitchfinder
+Munitions - Advanced Calibers.esp|*|Munitions - Advanced Calibers (MAC)|deyen, STR4NGER_D4NGER|deyen, STR4NGER_D4NGER
+Munitions - An Ammo Expansion.esl|*|Munitions - Ammo Expansion Project|Crash and many others|Crash and many others
+Munitions - Vanilla Ammo Addon.esl|*|Munitions - Ammo Expansion Project|Crash and many others|Crash and many others
+MW1Mike4.esp|*|MWM4 Ultimate Redux 1.6 (SoH)|BethesdaCODModding|BethesdaCODModding
+MWMpapa5.esp|*|MW - MP5 Submod|BethesdaCODModding|BethesdaCODModding
+MWR_M4A1.esp|*|NV4 - Honey Badger REDUX|BethesdaCODModding|BethesdaCODModding
+MWR_M4A1_TR.esp|*|NV4 - Honey Badger REDUX|BethesdaCODModding|BethesdaCODModding
+MyCart_Biohazard.esp|*|Biohazard Suit Redux|EvTital, MyCart|EvTital, MyCart
+N99CPistol.esp|*|N99C - Custom 10mm Pistol|C1PH3RR|C1PH3RR
+NCRArmourPack.esl|*|NCR Outfit Pack|TheFriedturkey and HcGxGrill|TheFriedturkey and HcGxGrill
+NCRDesertRavenArmor.esp|*|NCR Desert Raven Armor|Shadowliger|Shadowliger
+NeoClassicNukaCola.esp|*|F4NV - Neo Classic Nuka Cola|Painter2099|Painter2099
+Nexus_PMC.esp|*|Private Military Company - PMC|EvTital, TomaHawk, Neto, HeroicPie, i_Code_i, Cyrisus|EvTital, TomaHawk and others
+NiceBush.esp|*|NXGEN - Nice Bush|TommyCreo|TommyCreo
+No Industrial Smoke v1.0.esp|*|No Industrial Smoke|RottenBeefJerky|RottenBeefJerky
+No Sneaking in Power Armor.esp|*|No Sneaking in Power Armor|bp42s|bp42s
+NoDialogueAutoRotAndForcedPos.esp|*|Dialogue Camera - No Forced Auto Rotation and Backward Positioning - Player Turns Away Glitch Fix|LarannKiar|LarannKiar
+Nox Outfit.esp|*|Nox Outfit|FafnyB aka Fafnesbane|FafnyB aka Fafnesbane
+OutlineWorkshopShader.esp|*|Outline Workshop Highlight Only|LarannKiar|LarannKiar
+PD_LowerWeapon.esp|*|Automatically Lowered Weapons|pauderek|pauderek
+PipeReanim-AdditionalTR.esp|*|Vanilla Reanimation Project - Pipe|Rahneld|Rahneld
+PipeReanim.esp|*|Vanilla Reanimation Project - Pipe|Rahneld|Rahneld
+PistolReanims.esp|*|Vanilla Reanimation Project - Pistol|Rahneld|Rahneld
+plasmaproject.esp|*|The Plasma Project|dpillari|dpillari
+PMOutfitPack.esl|*|Project Mojave Outfit Pack|TheFriedturkey and HcGxGrill|TheFriedturkey and HcGxGrill
+PoliceWeaponPack.esp|*|AnotherOne's Police Weapon Pack|AnotherOne aka RetroPaladin|AnotherOne aka RetroPaladin
+ppf.esm|*|Previsibines Repair Pack Stable Branch - PRP|BenRierimanu|BenRierimanu
+ProjectHelljumper.esp|*|ODST Battle Armor|Darkman, Nova, Soda, Spiff, Scrivener|Darkman, Nova and others
+ProtectronPodOverhaulWithLights.esp|*|Classic Protectron Pod Overhaul|ScottyX2|ScottyX2
+prp.esp|*|Previsibines Repair Pack Stable Branch - PRP|BenRierimanu|BenRierimanu
+RailroadHeavy.esp|*|Tumbajamba's armor mods|tumbajamba|tumbajamba
+Rangergearnew.esp|*|NCR Ranger Veteran Armor|DogtoothCG, Unoctium|DogtoothCG, Unoctium
+RAW INPUT.esp|*|RAW INPUT - The Ultimate Mouse Sensitivity Fix|IceKK|IceKK
+RE_Pack_BSAA.esp|*|RE Pack - (Gunner Replacer)|EvTital|EvTital
+RE_Pack_USS.esp|*|RE Pack - (Gunner Replacer)|EvTital|EvTital
+Recon Suit by NewerMind43.esp|*|Recon Suit__CBBE__Body Slide|NewerMind43|NewerMind43
+RED.esp|*|Roleplayer's Expanded Dialogue (RED)|ProfMajkowski|ProfMajkowski
+REFramework.esm|*|Random Encounter Framework|Glitchfinder|Glitchfinder
+Retro Radio Replacer.esp|*|Retro Radio Replacer|Spifferino|Spifferino
+Revolvers of the wasteland.esp|*|Revolvers of the Wasteland (.44 magnum - Python - Taurus 66 - Single Action Army - .32 pistol pack)|Gecko In A Can 77|Gecko In A Can 77
+RifleReanim.esp|*|Vanilla Reanimation Project - Rifle|Rahneld|Rahneld
+RU556.esp|*|RU556 - Assault rifle|FX0x01, F34R, Navaro and others|FX0x01, F34R and others
+Schotel22.esp|*|MW2022 - Ultimate Scar Family|BethesdaCODModding|BethesdaCODModding
+Scopes.esp|*|Scopes Framework|Scrivener07|Scrivener07
+Secret Service Armor.esp|*|Secret Service Armor|NewerMind43 and Captain-Ultima|NewerMind43 and Captain-Ultima
+SF Beards N Staches.esp|*|Beards N' Staches - A Facial Hair Expansion|iSiralex|iSiralex
+SigSauer127.esp|*|12.7mm Pistol (Sig Sauer P127)|Painter2099|Painter2099
+Simple Everyone's Best Friend.esp|*|Simple Everyone's Best Friend|SoleVaultBoy|SoleVaultBoy
+Simple FOV Slider.esp|*|Simple FOV Slider|SoleVaultBoy|SoleVaultBoy
+Skb_RiflesRebirth.esp|*|Rifles Rebirth|Skibadaa|Skibadaa
+SKKFastStartNewGame.esp|*|SKK Fast Start new game (Fallout 4)|SKKmods|SKKmods
+SleekStylesPack.esp|*|Sleek Styles - a Hairstyle Pack|Everglaid|Everglaid
+SSTHazmatSuitImproved.esp|*|Hazmat Suit Improved|Spifferino|Spifferino
+Stalker Suit.esp|*|Stalker|Newermind43|Newermind43
+StealthSuitDrk.esp|*|Stealth Suit - New Vegas|Darkman, NovaFinch|Darkman, NovaFinch
+SuperMutantEquality.esp|*|Super Mutant Equality a Super Mutant Weapon Expansion|BrainstormEpilog|BrainstormEpilog
+survivalist_armor.esp|*|Tumbajamba's armor mods|tumbajamba|tumbajamba
+T6M_PumpShotgunV2.esp|*|T6M's Pump-Action Shotgun|The6thMessenger|The6thMessenger
+T6M_SS-MG.esp|*|Salvaged Sentrybot Weapon - Microgun 3.0|The6thMessenger|The6thMessenger
+TacticalCourser_Standalone.esp|*|Tactical Courser|GhostFC3S, MYCART, BZW|GhostFC3S, MYCART, BZW
+TacticalReload.esm|*|Tactical Reload|Bwones|Bwones
 TheKite_Railroad_Handmaiden.esp|*|TheKite's Handmaiden|TheKite and Niero|TheKite and Niero
-IronManGuns.esp|103000-103FFF|M1928A1 Thompson - Day of Infamy|noniac|noniac
-IronManGuns.esp|104000-104FFF|M1928A1 Thompson - Day of Infamy|noniac|noniac
-IronManGuns.esp|105000-105FFF|M1928A1 Thompson - Day of Infamy|noniac|noniac
-IronManGuns.esp|106000-106FFF|M1928A1 Thompson - Day of Infamy|noniac|noniac
-IronManGuns.esp|107000-107FFF|M1928A1 Thompson - Day of Infamy|noniac|noniac
-IronManGuns.esp|108000-108FFF|M1928A1 Thompson - Day of Infamy|noniac|noniac
-IronManGuns.esp|109000-109FFF|M1928A1 Thompson - Day of Infamy|noniac|noniac
-IronManGuns.esp|10A000-10AFFF|M1928A1 Thompson - Day of Infamy|noniac|noniac
-IronManGuns.esp|10B000-10BFFF|M1928A1 Thompson - Day of Infamy|noniac|noniac
-IronManGuns.esp|10C000-10CFFF|M1928A1 Thompson - Day of Infamy|noniac|noniac
-IronManGuns.esp|10D000-10DFFF|M1928A1 Thompson - Day of Infamy|noniac|noniac
-IronManGuns.esp|10E000-10EFFF|M1928A1 Thompson - Day of Infamy|noniac|noniac
-IronManGuns.esp|10F000-10FFFF|M1928A1 Thompson - Day of Infamy|noniac|noniac
 Tina De Luca and Doctor Penske Face Gen Data.esp|*|Tina De Luca and Doctor Penske FACE FIX|LilyHexOG|LilyHexOG
 TMR_GlitchfinderAIO.esm|*|The Midnight Ride - Glitchfinder All-In-One|Glitchfinder|Glitchfinder
 TrueStorms - Lightweight Lighting.esp|*|Hampers Hub - Tweak Patches for Lunar Gunmetal Shatter ELFX UIL PRP UNPC OCBP CCO FG RED SCDO. HUD. LODs|Hamper|Hamper
@@ -601,29 +648,19 @@ Unofficial Fallout 4 Patch.esp|*|Unofficial Fallout 4 Patch - UFO4P|The Unoffici
 UNSCCrewpack.esl|*|UNSC Crew Pack|Darkman32197|Darkman32197
 UOM_UltimateOutfitMenu.esp|*|Ultimate Outfit Menu|morita_K|morita_K
 Vanilla resonating lights fix.esp|*|Vanilla Resonating Lights Fix|Mutrey|Mutrey
-IronManGuns.esp|18C000-18CFFF|The Varmint Shotgun (.410 Shotgun)|DegenerateDak and CSEP|DegenerateDak and CSEP
 VARP.esp|*|Vanilla Apparel Remesh Project|Camora|Camora
 VaultOutfitPack.esl|*|Classic Vault Outfits Pack|TheFriedturkey and HcG x Grill|TheFriedturkey and HcG x Grill
 VRPShared.esp|*|VRP Shared Content|FX0x01 and Rohnald|FX0x01 and Rohnald
-IronManGuns.esp|18F000-18FFFF|Wattz 3000 mkII Laser gun|Painter2099|Painter2099
-IronManGuns.esp|190000-190FFF|Wattz Laser Gun (Legacy)|Painter2099|Painter2099
 WeaponModFixes-GOTY.esp|*|Weapon Mod Fixes - WMF|frogs345|frogs345
 Weapons of Fate.esp|*|Weapons of Fate (Ballistics Overhaul)|Seb263|Seb263
-IronManGuns.esp|191000-191FFF|Welrod Mk II - Well here is my rod|asXas|asXas
 WestTek.esp|*|West-Tek Optics Pack|Degenerate Dak|Degenerate Dak
 WestTekTacticalOptics.esp|*|West Tek Tactical Optics - Night Vision Thermal Vision Goggles and More|fadingsignal|fadingsignal
 Wetness Shader Fix.esp|*|Wetness Shader Fix|Ablaze666|Ablaze666
 WhoIsTheGeneral.esp|*|Who's The General - Minutemen Quest Cleanup|Glitchfinder|Glitchfinder
-IronManGuns.esp|192000-192FFF|MW2023 - Katt-AMR|Winter|Winter
-IronManGuns.esp|193000-193FFF|MW2023 - Katt-AMR|Winter|Winter
-IronManGuns.esp|194000-194FFF|MW2023 - Katt-AMR|Winter|Winter
 Workshop Highlight Fix.esp|*|Workshop Highlight Fix|SoleVaultBoy|SoleVaultBoy
 WTG - KRIC Patch.esp|*|Who's The General Patch Hub|Glitchfinder|Glitchfinder
 WZXM4.esp|*|Expansive Cold War M4 Pack|BethesdaCODModding|BethesdaCODModding
-IronManGuns.esp|195000-195FFF|X12 Plasmacaster|TheBigLidowski|TheBigLidowski
 XDI.esm|*|Extended Dialogue Interface|reg2k and Neanka|reg2k and Neanka
-IronManGuns.esp|196000-196FFF|AnotherOne YK42B Reborn|AnotherOne aka RetroPaladin|AnotherOne aka RetroPaladin
-IronManGuns.esp|197000-197FFF|ZENIT RE-REDUX - AK-74M - AKM - AK-12|ZavodArms|ZavodArms
 Fallout4.esm|5BBA7|Valentine's Revolver|Kaseichan|Kaseichan
 IronManOutfits.esp|829|CROSS_BrotherhoodRecon|Niero|Niero
 IronManOutfits.esp|82A|CROSS_BrotherhoodRecon|Niero|Niero

@@ -85,3 +85,14 @@ def test_compiled_script_keeps_what_stays(tmp_path):
     ids, _, _ = lists.load(merge(tmp_path))
     out, done, lost = lists.pex(make((0xFA5, 'Gun.esp'), (0x999, 'Gun.esp')), ids, set())
     assert len(done) == 1 and not lost and out.count(b'IronManGuns.esp') == 1 and out.count(b'Gun.esp') == 1
+
+
+def test_a_mods_own_animation_graph_is_told_from_the_games():
+    from esp import Rec
+    from select_records import graphs, own_graph
+    own, game = b'Actors\\Character\\_1stPerson\\Behaviors\\GunBehaviorHoneyBadger.hkx\0', b'Actors\\Character\\_1stPerson\\Behaviors\\GunBehavior.hkx\0'
+    def r(sig, fs): return Rec(sig, 0, 1, 0, pack_fields(fs), ())
+    race = r(b'RACE', [(b'SGNM', own), (b'SGNM', game)])
+    assert own_graph(r(b'IDLE', [(b'DNAM', own.upper())])) in graphs(race)
+    assert own_graph(r(b'IDLE', [(b'DNAM', game)])) is None
+    assert own_graph(race) is None

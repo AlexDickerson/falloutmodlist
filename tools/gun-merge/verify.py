@@ -11,6 +11,7 @@ from db import DB, is_dev
 from esp import Plugin
 from build import NAME, BANNED, gun_list
 from scan import candidates
+from select_records import graphs, own_graph
 snap, prof, survey, out, *guns = sys.argv[1:]
 guns = {g.lower() for g in gun_list(guns)}
 ids = {}; new_of = {}
@@ -28,7 +29,8 @@ for n in [l.strip() for l in open(f'{prof}/loadorder.txt', encoding='utf-8-sig')
     order.append(n)
 for n in order:
     src = f'{out}/{n}' if os.path.exists(f'{out}/{n}') else f'{snap}/{files[n.lower()]}'
-    os.link(src, f'{t}/{n}')
+    try: os.link(src, f'{t}/{n}')
+    except OSError: shutil.copyfile(src, f'{t}/{n}')         # another drive
 open(f'{t}/loadorder.txt', 'w').write('\n'.join(order)); json.dump([r for r in rows if r['plugin'].lower() not in guns | empty] + [dict(plugin=NAME, mod='merge')], open(f'{t}/s.json', 'w'))
 new = DB(t, t, f'{t}/s.json')
 bad = collections.Counter(); ex = {}
@@ -74,6 +76,11 @@ for dev in (False, True):
             for o, _ in L1: s1[o:o+4] = s2[o:o+4] = b'\0\0\0\0'
             if s1 != s2: fail('data differs', (k, r.edid, f, n, m))
         else: same += 1
+# an animation graph of a gun mod needs every IDLE record it had before
+def idles(db): return collections.Counter(own_graph(db.win(k)[1]) for k in db.ver if db.win(k))
+used = set().union(*(graphs(new.win(k)[1]) for k in new.ver if new.win(k))); before, after = idles(old), idles(new)
+for g in sorted(used & set(before) - {None}):
+    if before[g] != after[g]: fail('animation graph lost records', (g, before[g], after[g]))
 known = {n: {r.fid & 0xffffff for r in old.p[n].recs if old.p[n].owner(r.fid)[0] == n} for n in guns}
 miss = collections.Counter()
 for n in old.order:

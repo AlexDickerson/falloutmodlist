@@ -8,6 +8,18 @@ RACE IDLE DEBR LENS AMMO MISC OMOD KSSM ANIO ARTO DMGT RFCT SPGD CLFM GDRY COLL 
 # Found the other way round: these point at the gun's keywords, or are named inside models and animations.
 BY_KEYWORD = ('KSSM', 'RACE', 'IDLE')
 BY_NAME = ('SNDR', 'ADDN')
+# The game's own animation graphs. A gun mod that ships its own graph also brings a full set of IDLE records for it
+# (draw, aim, lower, reload), tied to the graph by file name only. Without them the gun can't be drawn.
+GAME_GRAPHS = {'gunbehavior.hkx', 'weaponbehavior.hkx'}
+
+def path(b): return b.rstrip(b'\0').decode('cp1252').replace('/', '\\').lower()
+def graphs(r):
+    """Animation graphs a RACE record names."""
+    return {path(v) for f, v in r.fields() if f == b'SGNM'} if r.sig == b'RACE' else set()
+def own_graph(r):
+    """The graph an IDLE record belongs to, unless it is one of the game's."""
+    g = path(r.get(b'DNAM') or b'') if r.sig == b'IDLE' else ''
+    return g if g and g.rsplit('\\', 1)[-1] not in GAME_GRAPHS else None
 
 class Select:
     def __init__(s, db, guns):
@@ -118,6 +130,9 @@ class Select:
                 if not w or w[1].sig.decode() not in BY_KEYWORD: continue
                 if any(q in s.keep and s.type(q) in ('KYWD', 'WEAP') for _, f, o, q in db.links(*w)):
                     s.add(k, 'keyword'); grown = True
+        used = set().union(*(graphs(r) for n, r in s.keep.values()))
+        for k in db.ver:
+            if k not in s.keep and k[0] in s.guns and db.win(k) and own_graph(db.win(k)[1]) in used: s.add(k, 'graph')
         have = {k[0] for k, (n, r) in s.keep.items() if r.sig == b'WEAP'}
         for k in db.ver:
             if k not in s.keep and k[0] in have and k[0] in s.guns and s.type(k) in BY_NAME: s.add(k, 'by name')
