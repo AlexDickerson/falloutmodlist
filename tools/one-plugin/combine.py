@@ -12,17 +12,17 @@ from esp import Plugin, pack_fields
 import links
 
 NAME = 'IronMan.esp'
-KEEP_IDS = 'ironmanguns.esp'          # the text lists of our DLLs name its numbers
+KEEP_IDS = ('ironmanguns.esp', 'ironmanarmor.esp', 'ironmanvisuals.esp')   # their numbers don't overlap, and text lists name them
 FIRST_BLOCK = 0xA00                   # guns start at 001, armor uses 200-3FF, visuals 400 up
 # Where links.py has no layout: every number in these fields that Mutagen also reports as a link is one.
 BY_MUTAGEN = set('''CELL:XCRI CELL:XPRI CELL:RVIS CELL:XGDR CELL:MHDT REFR:XMSP REFR:XESP REFR:XLYR REFR:XRFG REFR:XLRT
 RACE:TTEC RACE:RBPC RACE:DATA RACE:UNWP RACE:CNAM RACE:NAM2 RACE:RPRM RACE:RPRF NAVM:NVNM NAVI:NVMI LAND:ATXT LAND:BTXT
 BPTD:BPND BPTD:JNAM BPTD:CNAM BPTD:INAM SMQN:NNAM SMQN:PNAM SMQN:SNAM NPC_:NTRM NPC_:CS2D NPC_:ATKD NPC_:ATKS
 LTEX:GNAM LTEX:TNAM LTEX:MNAM QUST:ALRT QUST:ALFL QUST:ALLA QUST:XNAM QUST:ALDI COLL:CNAM PACK:PTDA PACK:PKCU PACK:PLDT
-CELL:XILW QUST:ALFV REFR:XATR'''.split())
+CELL:XILW QUST:ALFV REFR:XATR HDPT:HNAM HDPT:RNAM HDPT:TNAM SCOL:ONAM REGN:WNAM REGN:RDSA REGN:RDMO REGN:RDWT SOUN:SDSC RFCT:DATA ASPC:SNAM ASPC:RDAT ASPC:BNAM CLMT:WLST'''.split())
 # Mutagen 0.55 can't read the darkness plugin's weathers: their link fields, and how many links each holds at the start
 WEATHER = {'IMSP': 8, 'WGDR': 8, 'HNAM': 8, 'MNAM': 1, 'NNAM': 1, 'TNAM': 1, 'GNAM': 1, 'SNAM': 1, 'UNAM': 4}
-TOP = '''GMST KYWD LCRT AACT TRNS TXST GLOB DMGT CLAS FACT HDPT RACE ASPC MGEF LTEX ENCH SPEL ACTI TACT ARMO BOOK CONT DOOR LIGH MISC STAT SCOL MSTT GRAS TREE FLOR FURN WEAP AMMO NPC_ LVLN KEYM ALCH IDLM COBJ PROJ HAZD BNDS TERM LVLI WTHR CLMT RFCT REGN NAVI CELL WRLD DIAL QUST IDLE PACK CSTY LSCR ANIO WATR EFSH EXPL DEBR IMGS IMAD FLST PERK BPTD ADDN AVIF CAMS CPTH VTYP MATT IPCT IPDS ARMA ECZN LCTN MESG DOBJ DFOB LGTM MUSC FSTP FSTS SMBN SMQN SMEN DLBR MUST DLVW EQUP RELA SCEN ASTP OTFT ARTO MATO MOVT SNDR DUAL SNCT SOPM COLL CLFM REVB PKIN RFGP AMDL LAYR COOC OMOD MSWP ZOOM INNR KSSM AECH SCCO AORU SCSN STAG NOCM LENS LSPR GDRY OVIS'''.split()
+TOP = '''GMST SOUN SPGD NOTE KYWD LCRT AACT TRNS TXST GLOB DMGT CLAS FACT HDPT RACE ASPC MGEF LTEX ENCH SPEL ACTI TACT ARMO BOOK CONT DOOR LIGH MISC STAT SCOL MSTT GRAS TREE FLOR FURN WEAP AMMO NPC_ LVLN KEYM ALCH IDLM COBJ PROJ HAZD BNDS TERM LVLI WTHR CLMT RFCT REGN NAVI CELL WRLD DIAL QUST IDLE PACK CSTY LSCR ANIO WATR EFSH EXPL DEBR IMGS IMAD FLST PERK BPTD ADDN AVIF CAMS CPTH VTYP MATT IPCT IPDS ARMA ECZN LCTN MESG DOBJ DFOB LGTM MUSC FSTP FSTS SMBN SMQN SMEN DLBR MUST DLVW EQUP RELA SCEN ASTP OTFT ARTO MATO MOVT SNDR DUAL SNCT SOPM COLL CLFM REVB PKIN RFGP AMDL LAYR COOC OMOD MSWP ZOOM INNR KSSM AECH SCCO AORU SCSN STAG NOCM LENS LSPR GDRY OVIS'''.split()
 LABEL_IS_FORM = (1, 6, 7, 8, 9, 10)
 NOTHING = ('', 0)
 
@@ -59,7 +59,7 @@ def main():
     new = {}
     for k in sorted(win):
         if k[0] not in real: continue
-        if k[0] == KEEP_IDS: new[k] = k[1]; continue
+        if k[0] in KEEP_IDS: new[k] = k[1]; continue
         b = f'{k[0]}|{k[1] >> 12:X}'
         if b not in ids: ids[b] = max(ids.values(), default=FIRST_BLOCK - 1) + 1
         new[k] = ids[b] << 12 | k[1] & 0xfff
@@ -101,7 +101,7 @@ def main():
                         else: del at[o]
                         continue
                     report['link to a missing record'][f'{n} {sig} {f} {q[0]} {q[1]:06X}'] += 1
-                    at[o] = (NAME.lower(), q[1]) if q[0] == KEEP_IDS else NOTHING
+                    at[o] = (NAME.lower(), q[1]) if q[0] in KEEP_IDS else NOTHING
             got.append((a, v, [(o, to(q)) for o, q in at.items()]))
         for q in mine - found - {k}: report['link Mutagen sees and we miss'][f'{sig} {n}'] += 1
         return got
