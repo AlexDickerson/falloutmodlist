@@ -325,7 +325,7 @@ namespace Prompts
 		const auto data = RE::TESDataHandler::GetSingleton();
 		perk = data->LookupForm<RE::BGSPerk>(0xA16800, "IronMan.esp");
 		if (!perk) {
-			REX::ERROR("IronManInteractions.esp isn't loaded, so there are no prompts");
+			REX::ERROR("IronMan.esp isn't loaded, so there are no prompts");
 			return false;
 		}
 		bottlePerk = data->LookupForm<RE::BGSPerk>(0x249F55, GAME_FILE);
