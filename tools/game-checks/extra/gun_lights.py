@@ -25,9 +25,9 @@ SHARED = "IronManSharedFurniture.esp"
 # The first light and the first laser that go on are used. A gun may lose the light when the laser takes its place.
 PLACES = ["TheCastleExt", "Vault111Cryo"]       # far from the middle of the map, and indoors
 GUNS = [
-    {"name": "m4a1", "gun": ("mwiim4.esp", "000001"), "light": [(SHARED, "000B2C"), (SHARED, "000B26")], "laser": [("mwiim4.esp", "000183"), ("mwiim4.esp", "00017E")]},
-    {"name": "p320", "gun": ("SigSauerP320.esp", "000F9B"), "light": [("SigSauerP320.esp", "00009A"), ("SigSauerP320.esp", "000099")], "laser": [("SigSauerP320.esp", "000098")]},
-    {"name": "mk18", "gun": ("MK18.esp", "000F9D"), "light": [("MK18.esp", "0000CD"), ("MK18.esp", "0001BC")], "laser": [("MK18.esp", "0000D0"), ("MK18.esp", "0000CE")]},
+    {"name": "m4a1", "gun": ("ironmanguns.esp", "00F001"), "light": [(SHARED, "000B2C"), (SHARED, "000B26")], "laser": [("ironmanguns.esp", "00F183"), ("ironmanguns.esp", "00F17E")]},
+    {"name": "p320", "gun": ("IronManGuns.esp", "15AF9B"), "light": [("IronManGuns.esp", "15A09A"), ("IronManGuns.esp", "15A099")], "laser": [("IronManGuns.esp", "15A098")]},
+    {"name": "mk18", "gun": ("IronManGuns.esp", "11EF9D"), "light": [("IronManGuns.esp", "11E0CD"), ("IronManGuns.esp", "11E1BC")], "laser": [("IronManGuns.esp", "11E0D0"), ("IronManGuns.esp", "11E0CE")]},
 ]
 
 

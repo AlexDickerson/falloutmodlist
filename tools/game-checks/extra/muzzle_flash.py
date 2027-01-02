@@ -12,7 +12,7 @@ from checks import Wrong, check, replaced       # noqa: E402
 from parts_and_reloads import fit, in_hand, only_one                 # noqa: E402
 from session import CantTell                                # noqa: E402
 
-GUN = "MW1Akilo47.esp", "000001"      # AK-47 from Modern Warfare, whose muzzles cover every device
+GUN = "IronManGuns.esp", "126001"      # AK-47 from Modern Warfare, whose muzzles cover every device
 MUZZLES = {"Bare": "000031", "FlashHider": "000121", "Compensator": "000129", "Brake": "000123", "Suppressor": "000126"}
 STANDARD_BARREL, SHORT_BARREL = "00000A", "000084"
 SAID = re.compile(r"00000014 with gun (\w+): (.+?), barrel ([\d.]+) of the usual length, flash (.*) at size ([\d.]+), light ([\d.]+)")

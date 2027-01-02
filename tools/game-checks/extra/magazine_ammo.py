@@ -15,7 +15,7 @@ from session import CantTell
 
 sys.path.append(str(Path(__file__).parent))      # for rig.py
 
-AP_AMMO, SLUGS = ("AmmoSwitch.esp", "000802"), ("WeaponBalance.esp", "000901")
+AP_AMMO, SLUGS = ("AmmoSwitch.esp", "000802"), ("IronManGuns.esp", "011901")
 B, H = 66, 72
 broken = {"rest": False, "no_choice": False}
 

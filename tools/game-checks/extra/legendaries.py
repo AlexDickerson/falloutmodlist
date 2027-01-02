@@ -11,7 +11,7 @@ CHANCES = {"ChanceLegendary": "16556E", "LL_EpicChance_Standard": "03F1E4", "LL_
            "LL_EpicChance_VendorBase": "240102", "LL_EpicChance_VendorSpecialist": "240103", "LL_EpicChance_Armor_Boss": "247555"}
 # Each opened the full-screen view before. The first two are changed by IronManNoLegendaries.esp, the others by WeaponBalance.esp.
 GUNS = {"Junk Jet": ("Fallout4.esm", "0E942B"), "Shishkebab": ("Fallout4.esm", "0FA2FB"), "Deliverer": ("Fallout4.esm", "0DC8E7"),
-        "Broadsider": ("Fallout4.esm", "0FD11B"), "Decapitalist": ("skstype56.esp", "0009A7")}
+        "Broadsider": ("Fallout4.esm", "0FD11B"), "Decapitalist": ("ironmanguns.esp", "1739A7")}
 BEACON = "Fallout4.esm", "065DEC"       # the homing beacon of a quest, which keeps the mark
 PISTOL, TWO_SHOT = ("Fallout4.esm", "004822"), ("Fallout4.esm", "1CC2AD")
 TUMBA = "Tumba_Gunner_Collection.esp"

@@ -18,7 +18,7 @@ PC_ONLY = True      # not for check.py --server: see ../README.md, "Copies on th
 ENEMIES = [("Raider", "fallout4.esm", "02898B"), ("Gunner", "fallout4.esm", "0DE964"), ("Super Mutant", "fallout4.esm", "0D228A"),
            ("Feral Ghoul", "fallout4.esm", "075337"), ("Deathclaw", "fallout4.esm", "075338"), ("Mole Rat", "fallout4.esm", "0342C9"),
            ("Protectron", "fallout4.esm", "106B07")]
-ITEMS = [("mwiim4.esp", "000001"), ("fallout4.esm", "01F278"), ("ironmanoutfits.esp", "000836")]     # the M4A1, 5.56, BoS combat armor
+ITEMS = [("ironmanguns.esp", "00F001"), ("fallout4.esm", "01F278"), ("ironmanoutfits.esp", "000836")]     # the M4A1, 5.56, BoS combat armor
 LEFT, UP, RIGHT, DOWN, ESCAPE = 37, 38, 39, 40, 27
 # The pages to take pictures of: what to search for and, unless it is the first, which variant. The sections are in the panel's order.
 PAGES = [

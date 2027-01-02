@@ -14,9 +14,9 @@ from session import CantTell                # noqa: E402
 
 AK = "IronManSharedAK.esp"
 # Gun, the receiver or guard that offers its slots, and the magazine part for its mod.
-GUNS = [("AK-47", "MW1Akilo47.esp", "000001", ["00000A", "000037"], "0009B2"), ("AKM", "MW1Akilo47.esp", "000234", ["00026D"], "0009B2"),
-        ("AK-74", "MW1Akilo47.esp", "000235", ["000174"], "0009B2"), ("Type 56", "Aks of the wasteland.esp", "000001", ["00001C"], "0009B4"),
-        ("AKM (Combined Arms)", "CombinedArmsNV.esp", "047465", ["000F99", "000F9E"], "0009B6")]
+GUNS = [("AK-47", "IronManGuns.esp", "126001", ["00000A", "000037"], "0009B2"), ("AKM", "IronManGuns.esp", "126234", ["00026D"], "0009B2"),
+        ("AK-74", "IronManGuns.esp", "126235", ["000174"], "0009B2"), ("Type 56", "Aks of the wasteland.esp", "000001", ["00001C"], "0009B4"),
+        ("AKM (Combined Arms)", "IronManGuns.esp", "07D465", ["000F99", "000F9E"], "0009B6")]
 spares = {"some": True}
 
 

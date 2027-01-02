@@ -32,6 +32,9 @@ def ba2(path):
             h.seek(24 + 36*i + 16); off, packed, size = struct.unpack('<QII', h.read(16)); h.seek(off)
             raw = h.read(packed or size); yield n, zlib.decompress(raw) if packed else raw
 
+def may_name(b):                # every name ends in .es?: a quick test before the slow one over all names
+    low = b.lower(); return b'.es' in low or b'.\0e\0s\0' in low
+
 def gather(mo, prof, merge, out):
     ids, guns, rows = load(merge); named = guns | moved(ids); rx = re.compile(mention(named).pattern.encode('latin1'), re.I); wide = re.compile(b'|'.join(re.escape(g.encode('utf-16-le')) for g in named), re.I)
     mods = [l[1:].strip() for l in open(Path(prof) / 'modlist.txt', encoding='utf-8-sig') if l[0] == '+']
@@ -48,11 +51,11 @@ def gather(mo, prof, merge, out):
                     g = [g for g in guns if d == str(root) and (f.lower() == g[:-4] + '.ba2' or f.lower().startswith(g[:-4] + ' - '))]
                     if g: arch.append([mod, rel, p.stat().st_size]); own.update(g)
                     for n, b in ba2(p):
-                        if rx.search(b) or wide.search(b): found.append([mod, rel + ':' + n, 'in archive'])
+                        if may_name(b) and (rx.search(b) or wide.search(b)): found.append([mod, rel + ':' + n, 'in archive'])
                     continue
                 if ext not in TEXT | CODE: continue
                 top = rel.lower() not in seen; seen.add(rel.lower()); b = p.read_bytes()
-                if not (rx.search(b) or wide.search(b)): continue
+                if not (may_name(b) and (rx.search(b) or wide.search(b))): continue
                 found.append([mod, rel, 'in use' if top else 'overridden'])
                 if top and ext in TEXT | {'.pex'}:
                     q = Path(out) / rel; q.parent.mkdir(parents=True, exist_ok=True); q.write_bytes(b)
@@ -86,6 +89,16 @@ def pex(b, ids, guns):
     table += extra
     return b[:start] + struct.pack('<H', len(table)) + b''.join(struct.pack('<H', len(t)) + t for t in table) + bytes(code), done, lost
 
+def prune(line, any_):
+    """An entry of the encyclopedia's data without the rounds and people that stayed behind."""
+    if line.startswith('{"id":'):
+        e = json.loads(line.rstrip(',')); keep = lambda xs: [x for x in xs if not (isinstance(x, str) and any_.match(x))]
+        for t in e.get('tabs', []): t['forms'] = keep(t['forms'])
+        if 'tabs' in e: e['tabs'] = [t for t in e['tabs'] if t['forms']]
+        if 'forms' in e: e['forms'] = keep(e['forms'])
+        return json.dumps(e, separators=(',', ':'), ensure_ascii=False) + ',' * line.endswith(',')
+    return re.sub('"' + any_.pattern + r'":\{[^{}]*\},?', '', line, flags=re.I)       # "kills": plugin by plugin
+
 def remap(src, merge, out):
     ids, guns, rows = load(merge); any_ = mention(guns)
     link = re.compile(mention(guns | moved(ids)).pattern + r'([|:])(0x)?([0-9A-F]{1,8})(?![0-9A-Za-z])', re.I)
@@ -102,8 +115,8 @@ def remap(src, merge, out):
         for n, line in enumerate(t.split(nl), 1):
             m = star.match(line)
             if m:
-                new = [f'{NAME}|{int(r["new"], 16):X}|{m[2]}' for r in rows if r['plugin'].lower() == m[1].lower() and r['type'] in ('WEAP', 'OMOD', 'MISC')]
-                res += new; c['lines per record'] += len(new); continue
+                new = [f'{NAME}|{b:X}000-{b:X}FFF|{m[2]}' for b in sorted({int(r['new'], 16) >> 12 for r in rows if r['plugin'].lower() == m[1].lower()})]
+                res += new; c['lines per block'] += len(new); continue
             lost = []
             def sub(m):
                 r = ids.get((m[1].lower(), int(m[4], 16) & 0xffffff))
@@ -114,6 +127,8 @@ def remap(src, merge, out):
             new = link.sub(sub, line)
             if lost and p.suffix.lower() == '.txt' and not line.lstrip().startswith('#'):
                 c['left behind, line dropped'] += 1; odd.append((rel, n, 'dropped', line[:160])); continue
+            if any_.search(new) and p.name == 'codexdata.js': new = prune(new, any_); c['left behind, taken out'] += 1; lost = []
+            if any_.search(new) and p.suffix == '.json': new = re.sub(r',\s*"' + any_.pattern + r'\|[0-9A-F]+"', '', new, flags=re.I); lost = []
             if lost or any_.search(new): odd.append((rel, n, 'NOT HANDLED' if not line.lstrip().startswith(('#', ';')) else 'comment', line[:160]))
             res.append(new)
         q = Path(out) / rel; q.parent.mkdir(parents=True, exist_ok=True); q.write_bytes(nl.join(res).encode(enc)); done[rel] = dict(c)

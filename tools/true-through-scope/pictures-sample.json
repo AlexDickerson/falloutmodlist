@@ -3,13 +3,13 @@
   "item": "tts-00",
   "subject": "Ruger Super Redhawk, Medium Scope",
   "gun": [
-   "10mmrevolver.esp",
-   "000F9A"
+   "ironmanguns.esp",
+   "012F9A"
   ],
   "parts": [
    [
-    "10mmrevolver.esp",
-    "00000A"
+    "ironmanguns.esp",
+    "01200A"
    ]
   ],
   "poses": [
@@ -37,13 +37,13 @@
   "item": "tts-02",
   "subject": "Barrett M82A1, PM II 12x Scope",
   "gun": [
-   "combinedarmsnv.esp",
-   "0123A3"
+   "ironmanguns.esp",
+   "0713A3"
   ],
   "parts": [
    [
-    "combinedarmsnv.esp",
-    "013A99"
+    "ironmanguns.esp",
+    "072A99"
    ]
   ],
   "poses": [
@@ -71,13 +71,13 @@
   "item": "tts-04",
   "subject": "AEK-973, 7x Scope",
   "gun": [
-   "[cod]bo6_aeasy.esp",
-   "000F99"
+   "ironmanguns.esp",
+   "016F99"
   ],
   "parts": [
    [
-    "[cod]bo6_aeasy.esp",
-    "0000FC"
+    "ironmanguns.esp",
+    "0160FC"
    ]
   ],
   "poses": [
@@ -88,13 +88,13 @@
   "item": "tts-05",
   "subject": "Rolling Block Rifle, Medium Scope",
   "gun": [
-   "dakrollingblock.esp",
-   "000005"
+   "ironmanguns.esp",
+   "0B3005"
   ],
   "parts": [
    [
-    "dakrollingblock.esp",
-    "00001D"
+    "ironmanguns.esp",
+    "0B301D"
    ]
   ],
   "poses": [
@@ -139,13 +139,13 @@
   "item": "tts-08",
   "subject": "AS Val, 3.0x Scope",
   "gun": [
-   "mwvalpha.esp",
-   "000001"
+   "ironmanguns.esp",
+   "132001"
   ],
   "parts": [
    [
-    "mwvalpha.esp",
-    "0001D5"
+    "ironmanguns.esp",
+    "1321D5"
    ]
   ],
   "poses": [
@@ -156,13 +156,13 @@
   "item": "tts-09",
   "subject": "McMillan CS5, Medium 6x Scope",
   "gun": [
-   "mcmillancs5.esp",
-   "000FA8"
+   "ironmanguns.esp",
+   "119FA8"
   ],
   "parts": [
    [
-    "mcmillancs5.esp",
-    "000808"
+    "ironmanguns.esp",
+    "119808"
    ]
   ],
   "poses": [
@@ -173,13 +173,13 @@
   "item": "tts-10",
   "subject": "Ruger Model 44, Short Scope",
   "gun": [
-   "dakrugerrifles.esp",
-   "00067C"
+   "ironmanguns.esp",
+   "0B467C"
   ],
   "parts": [
    [
-    "dakrugerrifles.esp",
-    "0004FC"
+    "ironmanguns.esp",
+    "0B44FC"
    ]
   ],
   "poses": [
@@ -190,13 +190,13 @@
   "item": "tts-11",
   "subject": "HK MK 23, Short Scope",
   "gun": [
-   "cwmk23.esp",
-   "000742"
+   "ironmanguns.esp",
+   "092742"
   ],
   "parts": [
    [
-    "cwmk23.esp",
-    "000EF6"
+    "ironmanguns.esp",
+    "092EF6"
    ]
   ],
   "poses": [
@@ -224,13 +224,13 @@
   "item": "tts-13",
   "subject": "EG-7X, 10x Scope (Type 2)",
   "gun": [
-   "eg7.esp",
-   "00091B"
+   "ironmanguns.esp",
+   "0BE91B"
   ],
   "parts": [
    [
-    "eg7.esp",
-    "00098D"
+    "ironmanguns.esp",
+    "0BE98D"
    ]
   ],
   "poses": [
@@ -241,13 +241,13 @@
   "item": "tts-14",
   "subject": "Marlin 22 40, Long Scope",
   "gun": [
-   "cwvarmintrifle.esp",
-   "000FA2"
+   "ironmanguns.esp",
+   "09CFA2"
   ],
   "parts": [
    [
-    "cwvarmintrifle.esp",
-    "0005E8"
+    "ironmanguns.esp",
+    "09C5E8"
    ]
   ],
   "poses": [
@@ -258,13 +258,13 @@
   "item": "tts-15",
   "subject": "SV-98, PM II 10x Scope",
   "gun": [
-   "combinedarmsnv.esp",
-   "04760D"
+   "ironmanguns.esp",
+   "07D60D"
   ],
   "parts": [
    [
-    "combinedarmsnv.esp",
-    "0475A4"
+    "ironmanguns.esp",
+    "07D5A4"
    ]
   ],
   "poses": [

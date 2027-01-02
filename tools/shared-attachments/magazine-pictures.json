@@ -3,17 +3,17 @@
   "item": "mags-aac_honeybadger",
   "subject": "Lancer Systems L5 30rnd Magazine",
   "gun": [
-   "AAC_HoneyBadger.esp",
-   "000FD7"
+   "IronManGuns.esp",
+   "03FFD7"
   ],
   "parts": [
    [
-    "AAC_HoneyBadger.esp",
-    "000FA8"
+    "IronManGuns.esp",
+    "03FFA8"
    ],
    [
-    "AAC_HoneyBadger.esp",
-    "000F9D"
+    "IronManGuns.esp",
+    "03FF9D"
    ],
    [
     "IronManSharedParts.esp",
@@ -29,17 +29,17 @@
   "item": "mags-aac_honeybadger",
   "subject": "Troy Battlemag 30 Rnd",
   "gun": [
-   "AAC_HoneyBadger.esp",
-   "000FD7"
+   "IronManGuns.esp",
+   "03FFD7"
   ],
   "parts": [
    [
-    "AAC_HoneyBadger.esp",
-    "000FA8"
+    "IronManGuns.esp",
+    "03FFA8"
    ],
    [
-    "AAC_HoneyBadger.esp",
-    "000F9D"
+    "IronManGuns.esp",
+    "03FF9D"
    ],
    [
     "IronManSharedParts.esp",
@@ -54,17 +54,17 @@
   "item": "mags-combinedarmsexpack",
   "subject": "Magazine - Magpul M3 30rnd PMAG",
   "gun": [
-   "CombinedArmsEXPack.esp",
-   "001F1B"
+   "IronManGuns.esp",
+   "058F1B"
   ],
   "parts": [
    [
-    "CombinedArmsEXPack.esp",
-    "001F13"
+    "IronManGuns.esp",
+    "058F13"
    ],
    [
-    "CombinedArmsEXPack.esp",
-    "003611"
+    "IronManGuns.esp",
+    "05A611"
    ],
    [
     "IronManSharedParts.esp",
@@ -80,17 +80,17 @@
   "item": "mags-combinedarmsexpack",
   "subject": "Magazine - Magpul PMAG 20 GEN M2",
   "gun": [
-   "CombinedArmsEXPack.esp",
-   "001F1B"
+   "IronManGuns.esp",
+   "058F1B"
   ],
   "parts": [
    [
-    "CombinedArmsEXPack.esp",
-    "001F13"
+    "IronManGuns.esp",
+    "058F13"
    ],
    [
-    "CombinedArmsEXPack.esp",
-    "003611"
+    "IronManGuns.esp",
+    "05A611"
    ],
    [
     "IronManSharedParts.esp",
@@ -105,17 +105,17 @@
   "item": "mags-mk18",
   "subject": "Lancer Systems L5 30rnd Magazine",
   "gun": [
-   "MK18.esp",
-   "000F9D"
+   "IronManGuns.esp",
+   "11EF9D"
   ],
   "parts": [
    [
-    "MK18.esp",
-    "000FBE"
+    "IronManGuns.esp",
+    "11EFBE"
    ],
    [
-    "MK18.esp",
-    "000FB3"
+    "IronManGuns.esp",
+    "11EFB3"
    ],
    [
     "IronManSharedParts.esp",
@@ -131,17 +131,17 @@
   "item": "mags-mk18",
   "subject": "Troy Battlemag 30 Rnd",
   "gun": [
-   "MK18.esp",
-   "000F9D"
+   "IronManGuns.esp",
+   "11EF9D"
   ],
   "parts": [
    [
-    "MK18.esp",
-    "000FBE"
+    "IronManGuns.esp",
+    "11EFBE"
    ],
    [
-    "MK18.esp",
-    "000FB3"
+    "IronManGuns.esp",
+    "11EFB3"
    ],
    [
     "IronManSharedParts.esp",
@@ -199,8 +199,8 @@
   "item": "mags-mwiim4",
   "subject": "Magpul M3 30rnd PMAG",
   "gun": [
-   "MWIIM4.esp",
-   "000001"
+   "IronManGuns.esp",
+   "00F001"
   ],
   "parts": [
    [
@@ -208,8 +208,8 @@
     "0001EA"
    ],
    [
-    "MWIIM4.esp",
-    "00000A"
+    "IronManGuns.esp",
+    "00F00A"
    ],
    [
     "IronManSharedParts.esp",
@@ -225,8 +225,8 @@
   "item": "mags-mwiim4",
   "subject": "Troy Battlemag 30 Rnd",
   "gun": [
-   "MWIIM4.esp",
-   "000001"
+   "IronManGuns.esp",
+   "00F001"
   ],
   "parts": [
    [
@@ -234,8 +234,8 @@
     "0001EA"
    ],
    [
-    "MWIIM4.esp",
-    "00000A"
+    "IronManGuns.esp",
+    "00F00A"
    ],
    [
     "IronManSharedParts.esp",
@@ -250,17 +250,17 @@
   "item": "mags-mwiiiacharlie",
   "subject": "Magpul M3 30rnd PMAG",
   "gun": [
-   "MWIIIacharlie.esp",
-   "000001"
+   "IronManGuns.esp",
+   "12B001"
   ],
   "parts": [
    [
-    "MWIIIacharlie.esp",
-    "0000CD"
+    "IronManGuns.esp",
+    "12B0CD"
    ],
    [
-    "MWIIIacharlie.esp",
-    "00000A"
+    "IronManGuns.esp",
+    "12B00A"
    ],
    [
     "IronManSharedParts.esp",
@@ -276,17 +276,17 @@
   "item": "mags-mwiiiacharlie",
   "subject": "Magpul PMAG 20 GEN M2",
   "gun": [
-   "MWIIIacharlie.esp",
-   "000001"
+   "IronManGuns.esp",
+   "12B001"
   ],
   "parts": [
    [
-    "MWIIIacharlie.esp",
-    "0000CD"
+    "IronManGuns.esp",
+    "12B0CD"
    ],
    [
-    "MWIIIacharlie.esp",
-    "00000A"
+    "IronManGuns.esp",
+    "12B00A"
    ],
    [
     "IronManSharedParts.esp",
@@ -352,17 +352,17 @@
   "item": "mags-tactical-acr",
   "subject": "Magpul PMAG 20 GEN M2",
   "gun": [
-   "Tactical ACR.esp",
-   "00002C"
+   "IronManGuns.esp",
+   "18802C"
   ],
   "parts": [
    [
-    "Tactical ACR.esp",
-    "000011"
+    "IronManGuns.esp",
+    "188011"
    ],
    [
-    "Tactical ACR.esp",
-    "000058"
+    "IronManGuns.esp",
+    "188058"
    ],
    [
     "IronManSharedParts.esp",
@@ -378,17 +378,17 @@
   "item": "mags-tactical-acr",
   "subject": "Troy Battlemag 30 Rnd",
   "gun": [
-   "Tactical ACR.esp",
-   "00002C"
+   "IronManGuns.esp",
+   "18802C"
   ],
   "parts": [
    [
-    "Tactical ACR.esp",
-    "000011"
+    "IronManGuns.esp",
+    "188011"
    ],
    [
-    "Tactical ACR.esp",
-    "000058"
+    "IronManGuns.esp",
+    "188058"
    ],
    [
     "IronManSharedParts.esp",

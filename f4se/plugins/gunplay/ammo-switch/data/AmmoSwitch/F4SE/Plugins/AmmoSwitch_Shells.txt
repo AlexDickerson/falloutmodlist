@@ -2,10 +2,10 @@
 # plugin|form ID|pellets, the gun's usual shell first. A line whose plugin isn't in the game is skipped.
 [12 gauge]
 Fallout4.esm|01F673|8
-WeaponBalance.esp|000901|1
+IronManGuns.esp|011901|1
 [20 gauge]
 Munitions - An Ammo Expansion.esl|000FAC|6
-WeaponBalance.esp|000902|1
+IronManGuns.esp|011902|1
 [.410]
 Munitions - An Ammo Expansion.esl|000796|4
-WeaponBalance.esp|000903|1
+IronManGuns.esp|011903|1

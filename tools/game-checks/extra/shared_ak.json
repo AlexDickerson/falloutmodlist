@@ -2,16 +2,16 @@
  {
   "key": "ak-ak-47-mw1akilo47",
   "name": "AK-47",
-  "plugin": "MW1Akilo47.esp",
-  "id": "000001",
+  "plugin": "IronManGuns.esp",
+  "id": "126001",
   "first": [
    [
-    "MW1Akilo47.esp",
-    "00000A"
+    "IronManGuns.esp",
+    "12600A"
    ],
    [
-    "MW1Akilo47.esp",
-    "000037"
+    "IronManGuns.esp",
+    "126037"
    ]
   ],
   "parts": [
@@ -272,12 +272,12 @@
  {
   "key": "ak-ak-74-mw1akilo47",
   "name": "AK-74",
-  "plugin": "MW1Akilo47.esp",
-  "id": "000235",
+  "plugin": "IronManGuns.esp",
+  "id": "126235",
   "first": [
    [
-    "MW1Akilo47.esp",
-    "000174"
+    "IronManGuns.esp",
+    "126174"
    ]
   ],
   "parts": [
@@ -538,16 +538,16 @@
  {
   "key": "ak-ak-12-zenit",
   "name": "AK-12",
-  "plugin": "Zenit.esp",
-  "id": "000254",
+  "plugin": "IronManGuns.esp",
+  "id": "197254",
   "first": [
    [
-    "Zenit.esp",
-    "00025C"
+    "IronManGuns.esp",
+    "19725C"
    ],
    [
-    "Zenit.esp",
-    "000258"
+    "IronManGuns.esp",
+    "197258"
    ]
   ],
   "parts": [
@@ -712,16 +712,16 @@
  {
   "key": "ak-pp-19-bizon-mwpp19",
   "name": "PP-19 Bizon",
-  "plugin": "MWPP19.esp",
-  "id": "000001",
+  "plugin": "IronManGuns.esp",
+  "id": "130001",
   "first": [
    [
-    "MWPP19.esp",
-    "00000A"
+    "IronManGuns.esp",
+    "13000A"
    ],
    [
-    "MWPP19.esp",
-    "000034"
+    "IronManGuns.esp",
+    "130034"
    ]
   ],
   "parts": [

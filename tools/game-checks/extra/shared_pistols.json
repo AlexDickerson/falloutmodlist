@@ -2,16 +2,16 @@
  {
   "key": "pistols-kimber-custom-colt",
   "name": "Kimber Custom",
-  "plugin": "Colt.esp",
-  "id": "000026",
+  "plugin": "IronManGuns.esp",
+  "id": "056026",
   "first": [
    [
-    "Colt.esp",
-    "000093"
+    "IronManGuns.esp",
+    "056093"
    ],
    [
-    "Colt.esp",
-    "0000A8"
+    "IronManGuns.esp",
+    "0560A8"
    ]
   ],
   "parts": [
@@ -92,16 +92,16 @@
  {
   "key": "pistols-kimber-custom-colt-2",
   "name": "Kimber Custom",
-  "plugin": "Colt.esp",
-  "id": "000026",
+  "plugin": "IronManGuns.esp",
+  "id": "056026",
   "first": [
    [
-    "Colt.esp",
-    "0000A8"
+    "IronManGuns.esp",
+    "0560A8"
    ],
    [
-    "Colt.esp",
-    "000027"
+    "IronManGuns.esp",
+    "056027"
    ]
   ],
   "parts": [
@@ -134,16 +134,16 @@
  {
   "key": "pistols-kimber-custom-colt-3",
   "name": "Kimber Custom",
-  "plugin": "Colt.esp",
-  "id": "000026",
+  "plugin": "IronManGuns.esp",
+  "id": "056026",
   "first": [
    [
-    "Colt.esp",
-    "000093"
+    "IronManGuns.esp",
+    "056093"
    ],
    [
-    "Colt.esp",
-    "0000A7"
+    "IronManGuns.esp",
+    "0560A7"
    ]
   ],
   "parts": [
@@ -188,16 +188,16 @@
  {
   "key": "pistols-m1911-eb_1911",
   "name": "M1911",
-  "plugin": "Eb_1911.esp",
-  "id": "000808",
+  "plugin": "IronManGuns.esp",
+  "id": "0BC808",
   "first": [
    [
-    "Eb_1911.esp",
-    "00000F"
+    "IronManGuns.esp",
+    "0BC00F"
    ],
    [
-    "Eb_1911.esp",
-    "00001B"
+    "IronManGuns.esp",
+    "0BC01B"
    ]
   ],
   "parts": [
@@ -284,16 +284,16 @@
  {
   "key": "pistols-m1911-eb_1911-2",
   "name": "M1911",
-  "plugin": "Eb_1911.esp",
-  "id": "000808",
+  "plugin": "IronManGuns.esp",
+  "id": "0BC808",
   "first": [
    [
-    "Eb_1911.esp",
-    "00001A"
+    "IronManGuns.esp",
+    "0BC01A"
    ],
    [
-    "Eb_1911.esp",
-    "000150"
+    "IronManGuns.esp",
+    "0BC150"
    ]
   ],
   "parts": [
@@ -326,20 +326,20 @@
  {
   "key": "pistols-m1911-eb_1911-3",
   "name": "M1911",
-  "plugin": "Eb_1911.esp",
-  "id": "000808",
+  "plugin": "IronManGuns.esp",
+  "id": "0BC808",
   "first": [
    [
-    "Eb_1911.esp",
-    "00001A"
+    "IronManGuns.esp",
+    "0BC01A"
    ],
    [
-    "Eb_1911.esp",
-    "00000F"
+    "IronManGuns.esp",
+    "0BC00F"
    ],
    [
-    "Eb_1911.esp",
-    "000837"
+    "IronManGuns.esp",
+    "0BC837"
    ]
   ],
   "parts": [
@@ -414,12 +414,12 @@
  {
   "key": "pistols-glock-19-glock19x",
   "name": "Glock 19",
-  "plugin": "Glock19x.esp",
-  "id": "000F9B",
+  "plugin": "IronManGuns.esp",
+  "id": "0E6F9B",
   "first": [
    [
-    "Glock19x.esp",
-    "000F9D"
+    "IronManGuns.esp",
+    "0E6F9D"
    ]
   ],
   "parts": [
@@ -650,8 +650,8 @@
  {
   "key": "pistols-sig-sauer-p320-sigsauerp320",
   "name": "SIG Sauer P320",
-  "plugin": "SigSauerP320.esp",
-  "id": "000F9B",
+  "plugin": "IronManGuns.esp",
+  "id": "15AF9B",
   "first": [],
   "parts": [
    {
@@ -719,12 +719,12 @@
  {
   "key": "pistols-sig-sauer-p320-sigsauerp320-2",
   "name": "SIG Sauer P320",
-  "plugin": "SigSauerP320.esp",
-  "id": "000F9B",
+  "plugin": "IronManGuns.esp",
+  "id": "15AF9B",
   "first": [
    [
-    "SigSauerP320.esp",
-    "000F9E"
+    "IronManGuns.esp",
+    "15AF9E"
    ]
   ],
   "parts": [
@@ -787,12 +787,12 @@
  {
   "key": "pistols-sig-sauer-p320-mwm19",
   "name": "SIG Sauer P320",
-  "plugin": "MWM19.esp",
-  "id": "000800",
+  "plugin": "IronManGuns.esp",
+  "id": "12F800",
   "first": [
    [
-    "MWM19.esp",
-    "00080F"
+    "IronManGuns.esp",
+    "12F80F"
    ]
   ],
   "parts": [
@@ -1017,8 +1017,8 @@
  {
   "key": "pistols-hk-mk-23-hkm23",
   "name": "HK MK 23",
-  "plugin": "HKM23.esp",
-  "id": "000800",
+  "plugin": "IronManGuns.esp",
+  "id": "0ED800",
   "first": [],
   "parts": [
    {
@@ -1146,8 +1146,8 @@
  {
   "key": "pistols-beretta-m9-combinedarmsnv",
   "name": "Beretta M9",
-  "plugin": "CombinedArmsNV.esp",
-  "id": "00A94A",
+  "plugin": "IronManGuns.esp",
+  "id": "06A94A",
   "first": [],
   "parts": [
    {
@@ -1413,16 +1413,16 @@
  {
   "key": "pistols-beretta-93r-cwraffica",
   "name": "Beretta 93R",
-  "plugin": "CWRaffica.esp",
-  "id": "000F99",
+  "plugin": "IronManGuns.esp",
+  "id": "095F99",
   "first": [
    [
-    "CWRaffica.esp",
-    "0005F4"
+    "IronManGuns.esp",
+    "0955F4"
    ],
    [
-    "CWRaffica.esp",
-    "0005EA"
+    "IronManGuns.esp",
+    "0955EA"
    ]
   ],
   "parts": [
@@ -1683,8 +1683,8 @@
  {
   "key": "pistols-hk-mk-23-cwmk23",
   "name": "HK MK 23",
-  "plugin": "CWMK23.esp",
-  "id": "000742",
+  "plugin": "IronManGuns.esp",
+  "id": "092742",
   "first": [],
   "parts": [
    {
@@ -1890,12 +1890,12 @@
  {
   "key": "pistols-browning-hi-power-cw9mmpistol",
   "name": "Browning Hi-Power",
-  "plugin": "CW9mmPistol.esp",
-  "id": "000FA5",
+  "plugin": "IronManGuns.esp",
+  "id": "001FA5",
   "first": [
    [
-    "CW9mmPistol.esp",
-    "000745"
+    "IronManGuns.esp",
+    "001745"
    ]
   ],
   "parts": [
@@ -2090,12 +2090,12 @@
  {
   "key": "pistols-smith-wesson-model-59-daksw59",
   "name": "Smith & Wesson Model 59",
-  "plugin": "DakSW59.esp",
-  "id": "00000D",
+  "plugin": "IronManGuns.esp",
+  "id": "0B800D",
   "first": [
    [
-    "DakSW59.esp",
-    "000002"
+    "IronManGuns.esp",
+    "0B8002"
    ]
   ],
   "parts": [
@@ -2290,8 +2290,8 @@
  {
   "key": "pistols-tt-33-tokarev-combinedarmsnv",
   "name": "TT-33 Tokarev",
-  "plugin": "CombinedArmsNV.esp",
-  "id": "006C94",
+  "plugin": "IronManGuns.esp",
+  "id": "066C94",
   "first": [],
   "parts": [
    {

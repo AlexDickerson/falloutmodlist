@@ -14,7 +14,7 @@ from checks import Wrong, check                     # noqa: E402
 from parts_and_reloads import in_hand, only_one     # noqa: E402
 from session import CantTell                        # noqa: E402
 
-GUNS = {"M4A1": ("mwiim4.esp", "000001"), "Staccato": ("mwiimike2011.esp", "000F9B")}
+GUNS = {"M4A1": ("ironmanguns.esp", "00F001"), "Staccato": ("ironmanguns.esp", "12CF9B")}
 STILL = 0.015   # game units (1.43 cm). Measured: held guns up to 0.0034; moving ones 0.10 (M16A2), 0.42 (Staccato), 0.036 (BAR in power armor)
 SECONDS = 3.5   # the slowest animation measured, the M16A2's, takes 3.1
 

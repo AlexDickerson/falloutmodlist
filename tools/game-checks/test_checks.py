@@ -17,7 +17,7 @@ import session
 
 SETTINGS = {"fSprintActionPointsDrainMult": 1.0, "fAVDHealthStartEndMult": 0.0, "fHealthEnduranceMult": 0.0, "fHealthEnduranceOffset": 0.0}
 WORN = {"00000944": 30.0, "00000826": 50.0}
-KIT = [{"plugin": "mwiim4.esp", "id": "000001", "label": "M4A1"}, {"plugin": "Fallout4.esm", "id": "01F278", "count": 600, "label": "5.56"}]
+KIT = [{"plugin": "ironmanguns.esp", "id": "00F001", "label": "M4A1"}, {"plugin": "Fallout4.esm", "id": "01F278", "count": 600, "label": "5.56"}]
 
 
 class FakeSlots:
@@ -89,7 +89,7 @@ class FakeSlots:
     def ammo(self): return "00000FAF" if self.gun == "00000F99" else "0001F278"
 
     def next_mode(self):
-        self.mode = (self.mode + (2 if self.gun == "00000001" and self.mode == 0 else 1)) % 3      # the M4A1 has no burst
+        self.mode = (self.mode + (2 if self.gun == "0000F001" and self.mode == 0 else 1)) % 3      # the M4A1 has no burst
         self.write("SelectFire", f"weapon {self.gun} is now in {['Semi-auto', '3-round burst', 'Full auto'][self.mode]}")
 
     def fire(self, seconds):
@@ -120,7 +120,7 @@ class FakeSlots:
             armor = self.worn + self.av["damageresist"]
             for _ in range(8):
                 self.time += 1
-                pellets, each = (8, 25) if self.shooter == "00000015" else (1, 65)  # Remington 870
+                pellets, each = (8, 25) if self.shooter == "00010015" else (1, 65)  # Remington 870
                 self.hit("Player ref 00000014", self.shooter, pellets * max(each * 0.05, each - armor))
         elif verb == "disable": self.shooter = None
         return ""
@@ -174,7 +174,7 @@ class FakeSlots:
         elif verb == "getitemcount": return f"GetItemCount: a (1) >> {self.items.get(rest[0], 0)}.00"
         elif verb in ("additem", "removeitem"):
             self.items[rest[0]] = self.items.get(rest[0], 0) + int(rest[1]) * (1 if verb == "additem" else -1)
-            if verb == "additem" and rest[0] == "00000001": self.items["0001F278"] = self.items.get("0001F278", 0) + 4      # a gun brings rounds
+            if verb == "additem" and rest[0] == "0000F001": self.items["0001F278"] = self.items.get("0001F278", 0) + 4      # a gun brings rounds
         elif verb == "unequipitem": self.gun = None
         elif verb == "unequipall": self.gun, self.worn = None, 0.0
         elif verb == "placeatme": self.shooter = ""
@@ -344,7 +344,7 @@ def test_a_file_that_borrows_from_another(my_file):
 
 def test_the_series_of_pictures(my_file):
     import pictures
-    gun = {"item": "pos-forward", "subject": "M1 Garand (.30-06)", "gun": ["M1Garand.esp", "000F99"], "poses": ["hip", "aimed"]}
+    gun = {"item": "pos-forward", "subject": "M1 Garand (.30-06)", "gun": ["IronManGuns.esp", "111F99"], "poses": ["hip", "aimed"]}
     helmet = {"item": "preview-face-2", "subject": "Helmet", "preview": ["f3metalarmor.esp", "000F9A"]}
     assert pictures.read_series([gun, helmet]) == ["pos-forward--m1-garand-.30-06--hip.jpg", "pos-forward--m1-garand-.30-06--aimed.jpg", "preview-face-2--helmet--preview.jpg"]
     for wrong in ([gun, gun], [{**gun, "poses": ["sideways"]}], [{**gun, "scope": 1}], [{"item": "x", "subject": "nothing"}]):

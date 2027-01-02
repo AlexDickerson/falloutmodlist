@@ -4,7 +4,7 @@
 
 <merge folder> holds build.py's ids.tsv and report.json. Without --write it only says what would change.
 """
-import re, sys, collections
+import re, sys, shutil, tempfile, collections
 from pathlib import Path
 import lists
 ROOT = Path(__file__).resolve().parents[2]
@@ -35,8 +35,19 @@ def pairs(text, ids, guns):
     text = re.sub(r'(?<![0-9A-Za-z_])(0x)?([0-9A-Fa-f]{1,8})(["\']?,\s*["\'])' + plug, behind, text, flags=re.I)
     return text, n[0], left
 
+def shipped(merge, write):
+    """The lists that go into the game, by the same rules as the installed copies."""
+    with tempfile.TemporaryDirectory() as t:
+        names = {}
+        for g in SHIPPED:
+            for f in ROOT.glob(g):
+                if f.suffix in lists.TEXT: names[f.name] = f; (Path(t) / 'in').mkdir(exist_ok=True); shutil.copy(f, Path(t) / 'in' / f.name)
+        lists.remap(Path(t) / 'in', merge, Path(t) / 'out')
+        for n, f in names.items():
+            if write and (Path(t) / 'out' / n).read_bytes() != f.read_bytes(): shutil.copyfile(Path(t) / 'out' / n, f)
+
 def main(merge, write):
-    ids, guns, rows = lists.load(merge); any_ = lists.mention(guns); both = lists.mention(guns | lists.moved(ids))
+    shipped(merge, write); ids, guns, rows = lists.load(merge); any_ = lists.mention(guns); both = lists.mention(guns | lists.moved(ids))
     for f in sorted({f for g in OTHER for f in ROOT.glob(g) if f.is_file()}):
         try: old = f.read_bytes().decode('utf-8')
         except UnicodeDecodeError: continue

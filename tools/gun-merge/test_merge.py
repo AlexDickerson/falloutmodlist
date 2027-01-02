@@ -46,9 +46,9 @@ def test_lists_keep_their_format(tmp_path):
     assert t == 'IronManGuns.esp|003FA5|x\r\nIronManGuns.esp:003FA5  y\r\nOtherGun.esp|000FA5\r\n'
 
 
-def test_left_behind_lines_go_and_star_lines_name_each_item(tmp_path):
+def test_left_behind_lines_go_and_star_lines_name_a_range(tmp_path):
     t = remap(tmp_path, 'a.txt', 'gun.esp|000999|gone\ngun.esp|*|Mod|Author\nend')
-    assert t == 'IronManGuns.esp|3FA5|Mod|Author\nend'
+    assert t == 'IronManGuns.esp|3000-3FFF|Mod|Author\nend'
 
 
 def test_script_lines_are_never_dropped(tmp_path):

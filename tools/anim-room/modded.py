@@ -3,8 +3,8 @@ import sys
 from pathlib import Path
 from room import NAME, ROOT, race_id, SETS, LANES, entries, ordered, esp, field, fields, group, record, struct, u
 
-GUNS = [('CW9mmPistol.esp', 0xfa5), ('Eb_1911.esp', 0x808), ('PPSh-41.esp', 0x800),
-        ('Remington870.esp', 0x15), ('MWIIM4.esp', 1)]
+GUNS = [('IronManGuns.esp', 0x001fa5), ('IronManGuns.esp', 0x0bc808), ('IronManGuns.esp', 0x140800),
+        ('IronManGuns.esp', 0x010015), ('IronManGuns.esp', 00F001)]
 
 
 def weapon_grip(src, local_id):

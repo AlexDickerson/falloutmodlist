@@ -8,7 +8,7 @@ import statistics
 from checks import GHOUL, KNIGHT, Wrong, check, replaced, up_close
 from session import MENUS, CantTell
 
-BARRETT, BMG = ("combinedarmsnv.esp", "0123A3"), ("Fallout4.esm", "01F279")
+BARRETT, BMG = ("ironmanguns.esp", "0713A3"), ("Fallout4.esm", "01F279")
 # Number in GearTest.esp, then x, y and the way its user looks, from tools/gear-test-cell (ids.json and FURNITURE in build.py).
 # The room's own weapon and armor benches aren't in it, nor the power armor station: it takes one of the range's empty frames
 # and only says "No pieces equipped on Power Armor to modify".

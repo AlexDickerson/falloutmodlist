@@ -248,9 +248,9 @@ def semi_quick(game, kit):
 
 
 MODES["burst of 2"] = "2-round burst"
-UMP, UMP_AMMO = ("HK_UMP.esp", "000FCE"), ("Fallout4.esm", "01F66A")
+UMP, UMP_AMMO = ("IronManGuns.esp", "0ECFCE"), ("Fallout4.esm", "01F66A")
 UMP_DELAYS = (0.01, 0.02, 0.03, 0.04, 0.05, 0.06) * 2      # the key has to come before its second shot, about 0.1 s after the pull
-UMP_BOTH = "HK_UMP.esp", "000FA3"       # its receiver with semi, a burst of 2 and full auto
+UMP_BOTH = "IronManGuns.esp", "0ECFA3"       # its receiver with semi, a burst of 2 and full auto
 
 
 def ump_with_burst(game):

@@ -168,7 +168,7 @@ def outfit(game, *more):
     m4(game)
     if not re.search(r"now equipped.*from slot 0", (game.log("FieldInventory") or "")[since:]):
         # The guns of earlier checks keep their slots until a save loads without them. Then the M4A1 gets the first one.
-        gun = game.form("mwiim4.esp", "000001")
+        gun = game.form("ironmanguns.esp", "00F001")
         game.run(f"player.unequipitem {gun}", f"player.removeitem {gun} 1", "!wait 1")
         game.reload()
         m4(game)
@@ -255,7 +255,7 @@ def given(game, kit):
 @alone
 def magazines(game, kit):
     outfit(game)
-    gun = game.form("mwiim4.esp", "000001")
+    gun = game.form("ironmanguns.esp", "00F001")
     game.run(f"player.unequipitem {gun}", "!wait 2")      # Magazines logs a gun when it is taken in hand
     m4(game)
     game.run("!wait 1")

@@ -11,31 +11,31 @@ family|shotgun
 # plugin|form ID in that plugin|size|name. The name is only for the reader.
 
 # Anti-materiel rifles
-ax50.esp|000F99|big|AI AX50
-combinedarmsnv.esp|0123A3|big|Barrett M82A1
-cwm82.esp|000322|big|Snake Eyes
-cwm82.esp|0005CD|big|Cobra Assault Cannon
-cwm82.esp|000742|big|Barret M82A1
-dak20mm.esp|00003A|big|The Headhunter
-dak20mm.esp|000F99|big|PTRD-41
-escape from boston - m200 intervention.esp|0000B7|big|Puncture
-escape from boston - m200 intervention.esp|000F99|big|Cheytac M200 Intervention
-rytecamr.esp|000800|big|Barrett XM109
+IronManGuns.esp|04AF99|big|AI AX50
+IronManGuns.esp|0713A3|big|Barrett M82A1
+IronManGuns.esp|091322|big|Snake Eyes
+IronManGuns.esp|0915CD|big|Cobra Assault Cannon
+IronManGuns.esp|091742|big|Barret M82A1
+IronManGuns.esp|0A103A|big|The Headhunter
+IronManGuns.esp|0A1F99|big|PTRD-41
+IronManGuns.esp|0C40B7|big|Puncture
+IronManGuns.esp|0C4F99|big|Cheytac M200 Intervention
+IronManGuns.esp|149800|big|Barrett XM109
 skb_riflesrebirth.esp|000101|big|IFAM-50
-spadia_amr.esp|000002|big|PGM Hecate II
-spadia_amr.esp|000087|big|The Classic
-spadia_amr.esp|000088|big|Tunnel Snakes Special
-spadia_amr.esp|000094|big|Rat Runners Experimental
-t6m_payloadrifle.esp|000623|big|Intervention
-t6m_whalegun.esp|0003EE|big|M20A1 Anti-Tank Rifle
-t6m_whalegun.esp|0005DF|big|Telefrag Rifle
-t6m_whalegun.esp|000615|big|Harkonnen III
-t6m_whalegun.esp|000616|big|Whalegun
-t6m_whalegun.esp|000617|big|C115 Eraser
-t6m_whalegun.esp|000D80|big|Enola Gay
+IronManGuns.esp|176002|big|PGM Hecate II
+IronManGuns.esp|176087|big|The Classic
+IronManGuns.esp|176088|big|Tunnel Snakes Special
+IronManGuns.esp|176094|big|Rat Runners Experimental
+IronManGuns.esp|185623|big|Intervention
+IronManGuns.esp|1863EE|big|M20A1 Anti-Tank Rifle
+IronManGuns.esp|1865DF|big|Telefrag Rifle
+IronManGuns.esp|186615|big|Harkonnen III
+IronManGuns.esp|186616|big|Whalegun
+IronManGuns.esp|186617|big|C115 Eraser
+IronManGuns.esp|186D80|big|Enola Gay
 
 # Gauss rifles
-f4nvservicerifleredux.esp|0009A4|big|Handmade Gauss Rifle
+IronManGuns.esp|0CB9A4|big|Handmade Gauss Rifle
 
 # The base game's Assault Rifle, which is as big as a machine gun
 fallout4.esm|00463F|big|Assault Rifle
@@ -47,22 +47,22 @@ fallout4.esm|05A665|small pistol|Institute
 fallout4.esm|100AE9|small pistol|Plasma
 
 # Small guns without a family
-cwauto5.esp|000072|small|Browning Auto-5 Gamma
-cwauto5.esp|000075|small|The Inquisitor
-cwcalico.esp|000E3C|small|Lone Star
-cwplasmadefender.esp|000ED2|small|Glock 86
-cwplasmadefender.esp|000F9D|small|Prototype PDS-987 "Patriot"
-dakenergypistol.esp|000030|small|Prototype PV-69 "Vaporizer"
-dakenergypistol.esp|000055|small|Prototype PP-77 "Pheonix"
-dakenergypistol.esp|000F9C|small|West-Tek Discharger
+IronManGuns.esp|08B072|small|Browning Auto-5 Gamma
+IronManGuns.esp|08B075|small|The Inquisitor
+IronManGuns.esp|08FE3C|small|Lone Star
+IronManGuns.esp|093ED2|small|Glock 86
+IronManGuns.esp|093F9D|small|Prototype PDS-987 "Patriot"
+IronManGuns.esp|0A5030|small|Prototype PV-69 "Vaporizer"
+IronManGuns.esp|0A5055|small|Prototype PP-77 "Pheonix"
+IronManGuns.esp|0A5F9C|small|West-Tek Discharger
 dlcnukaworld.esm|007BC6|small|Acid Soaker
 dlcnukaworld.esm|007BC8|small|Thirst Zapper
 fallout4.esm|0DDB7C|small|Gamma Gun
 fallout4.esm|0FF995|small|Alien Blaster
 fallout4.esm|1025AC|small|Flare Gun
 fallout4.esm|14D09E|small|Syringer
-mw1akilo47.esp|0001CD|small|Resonant
-officersrevolver.esp|000F99|small|Officer's revolver
-sidearms of the wasteland.esp|000096|small|Wattz 1500
-sidearms of the wasteland.esp|0000A5|small|Glock 85
-sr2.esp|000004|small|Ophthalmoscope
+IronManGuns.esp|1261CD|small|Resonant
+IronManGuns.esp|134F99|small|Officer's revolver
+IronManGuns.esp|14A096|small|Wattz 1500
+IronManGuns.esp|14A0A5|small|Glock 85
+IronManGuns.esp|179004|small|Ophthalmoscope
