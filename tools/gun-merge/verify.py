@@ -58,7 +58,7 @@ for dev in (False, True):
         moved = k in ids
         if r.flags & ~0x40000 != q.flags & ~0x40000 or r.vc != q.vc or r.sig != q.sig: fail('header differs', (k, n, m))
         cut = {x[3] for x in rep.get('links dropped', []) if x[0] == n} | {x[1] for x in rep.get('conditions dropped', []) + rep.get('conditions never true', [])}
-        if moved: A = [f for f in A if f[0] != b'VMAD']
+        if moved and r.edid not in rep['whole']: A = [f for f in A if f[0] != b'VMAD']
         if len(A) != len(B):
             (None if r.edid in cut else fail('field count', (k, r.edid, n, m))); continue
         for (f, a), (g, b) in zip(A, B):
@@ -94,7 +94,7 @@ for n in old.order:
 p = new.p[NAME.lower()]
 if {r.sig.decode() for r in p.recs if r.sig != b'LVLI' or back[p.owner(r.fid)][0] in guns} & BANNED: fail('banned type', 1)
 for r in p.recs:
-    if r.get(b'VMAD'): fail('script in the merged plugin', r.edid)
+    if r.get(b'VMAD') and r.edid not in rep['whole']: fail('script in the merged plugin', r.edid)
 print('compared and equal', same, '| changes to other files left out', len(game)); print('faults', dict(bad)); [print(' ', w, v[:5]) for w, v in ex.items()]
 print('link-like numbers outside the known places (look at these):', dict(miss))
 print('broken links: before', len(old.broken), 'after', len(new.broken), sorted(new.broken - {b for b in old.broken})[:10])

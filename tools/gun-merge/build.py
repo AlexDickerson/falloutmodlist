@@ -9,14 +9,15 @@ import sys, os, json, struct, collections
 from esp import Plugin, fields, pack_fields
 from db import DB, BASE
 from select_records import Select
+from kind import ARMOR, NAME, FIRST_BLOCK
 
-NAME = 'IronManGuns.esp'
-BANNED = set('QUST DIAL INFO SCEN DLBR NOTE BOOK TERM CELL WRLD REFR ACHR LAND NAVM NAVI LVLI LVLN NPC_ OTFT CONT PERK SPEL ENCH MGEF GLOB MESG FACT'.split())
+BANNED = set('QUST DIAL INFO SCEN DLBR NOTE BOOK TERM CELL WRLD REFR ACHR LAND NAVM NAVI LVLI LVLN NPC_ OTFT CONT PERK SPEL ENCH MGEF GLOB MESG FACT'.split()) - ({'ENCH', 'MGEF', 'SPEL', 'GLOB'} if ARMOR else set())      # armor: only what belongs to kind.FUNCTIONS
 NEVER = struct.pack('<B3xfHHIIIIi', 0x80, 0, 77, 0, 0, 0, 0, 0, -1)     # a random number below zero
 # Types whose links are all known to links.py, so a plugin holding them can be renumbered.
 KNOWN = set('''TES4 GMST WEAP OMOD COBJ MISC AMMO PROJ EXPL KYWD MSWP SNDR SNCT SOPM KSSM RACE IDLE ZOOM AMDL IMAD INNR ARMO ARMA LVLI LVLN FLST CONT
-NPC_ OTFT ENCH MGEF SPEL PERK GLOB STAT LIGH TRNS IPDS IPCT HAZD AVIF DMGT QUST ACTI REFR ACHR CELL WRLD STAG EFSH MSTT TXST ADDN ALCH MESG FACT CLFM'''.split())
+NPC_ OTFT ENCH MGEF SPEL PERK GLOB STAT LIGH TRNS IPDS IPCT HAZD AVIF DMGT QUST ACTI REFR ACHR CELL WRLD STAG EFSH MSTT TXST ADDN ALCH MESG FACT CLFM FSTS FSTP ARTO'''.split())
 ORDER = 'KYWD TXST GLOB DMGT MISC COBJ STAT MSTT ANIO WEAP AMMO IDLE PROJ HAZD RACE SOPM SNDR SNCT EXPL DEBR IMGS IMAD IPCT IPDS ARTO LIGH EFSH ADDN COLL CLFM LENS RFCT SPGD MATT KSSM AMDL ZOOM OMOD MSWP TRNS STAG GDRY INNR LVLI'.split()
+if ARMOR: ORDER = ORDER[:ORDER.index('MISC')] + 'MGEF ENCH SPEL FSTP FSTS ARMA ARMO'.split() + ORDER[ORDER.index('MISC'):]
 u32 = lambda d, i: struct.unpack_from('<I', d, i)[0]
 
 def text(b): return b.rstrip(b'\0')
@@ -25,15 +26,17 @@ class Build:
     def __init__(s, d, guns, ids):
         s.d, s.sel, s.ids = d, Select(d, guns), ids
         s.report = collections.defaultdict(list)
-        s.roots = [k for k in d.ver if k[0] in s.sel.guns and s.sel.type(k) == 'WEAP']
+        s.roots = s.sel.roots()
         s.fit = {k: s.sel.gun(k) for k in s.roots}
+        if ARMOR:
+            for k in sorted(s.sel.used): s.sel.add(k, 'our own plugins')
         s.sel.surroundings()
         s.keep = s.sel.keep
         for k in sorted(s.keep): s.number(k)
     def number(s, k):
         """New object number: a block of 4096 per source, last three digits unchanged."""
         b = f'{k[0]}|{k[1] >> 12:X}'
-        if b not in s.ids: s.ids[b] = max(s.ids.values(), default=0) + 1
+        if b not in s.ids: s.ids[b] = max(s.ids.values(), default=FIRST_BLOCK - 1) + 1
         return s.ids[b] << 12 | k[1] & 0xfff
     # --- where a link goes
     def gone(s, q):
@@ -58,7 +61,7 @@ class Build:
             f = k.decode('latin1')
             if f in ('CIS1', 'CIS2') and skip: continue
             skip = False
-            if merged and f == 'VMAD':
+            if merged and f == 'VMAD' and p.owner(r.fid) not in s.sel.whole:
                 s.report['scripts dropped'].append((r.edid, n)); continue
             if merged and f == 'DESC' and text(v):
                 first = s.d.ver[p.owner(r.fid)][0][1].get(b'DESC')
@@ -216,7 +219,7 @@ def main():
     up = [m for m in b.masters if first is not None and m in d.pos and d.pos[m] > first]
     for m in up:
         assert all(d.p[m].owner(r.fid)[0] == m for r in d.p[m].recs), f'{m} has to load earlier but changes other records'
-    rep = dict(b.report, move_up=up, guns=guns, masters=b.masters, empty=empty, records=len(b.keep), before=d.order[first] if first is not None else None,
+    rep = dict(b.report, whole=sorted(d.edid(k) for k in b.sel.whole if k in b.keep), move_up=up, guns=guns, masters=b.masters, empty=empty, records=len(b.keep), before=d.order[first] if first is not None else None,
                kept=collections.Counter(f'{k[0]} {b.sel.type(k)}' for k in b.keep), had=collections.Counter(f'{k[0]} {b.sel.type(k)}' for k in d.ver if k[0] in b.sel.guns),
                left=[(k[0], f'{k[1]:06X}', b.sel.type(k), d.edid(k)) for k in d.ver if k[0] in b.sel.guns and k not in b.keep])
     json.dump(rep, open(f'{out}/report.json', 'w'), indent=1)

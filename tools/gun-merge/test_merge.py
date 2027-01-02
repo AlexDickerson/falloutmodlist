@@ -96,3 +96,13 @@ def test_a_mods_own_animation_graph_is_told_from_the_games():
     assert own_graph(r(b'IDLE', [(b'DNAM', own.upper())])) in graphs(race)
     assert own_graph(r(b'IDLE', [(b'DNAM', game)])) is None
     assert own_graph(race) is None
+
+
+def test_guns_and_armor_get_their_own_names_and_numbers():
+    import os, subprocess
+    def ask(kind):
+        out = subprocess.run([sys.executable, '-c', 'import kind; print(kind.NAME, kind.FIRST_BLOCK, len(kind.FUNCTIONS) > 0)'],
+                             cwd=Path(__file__).parent, env={**os.environ, 'MERGE': kind}, capture_output=True, text=True)
+        return out.stdout.split()
+    assert ask('guns') == ['IronManGuns.esp', '1', 'False']
+    assert ask('armor') == ['IronManArmor.esp', str(0x200), 'True']

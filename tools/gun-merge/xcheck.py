@@ -12,7 +12,7 @@ for f in (stream / '_live-plugins').glob('*.es[plm]'): shutil.copyfile(f, data /
 for f in old.joinpath('Data').iterdir():                      # the game's own files
     if f.name.lower().startswith(('fallout4.', 'dlc')) and not (data / f.name).exists(): shutil.copyfile(f, data / f.name)
 if not (data / 'Strings').exists(): shutil.copytree(old / 'Data/Strings', data / 'Strings')
-pack = {f.name.lower(): f for f in (work / 'pack').glob('*.esp')}
+pack = {f.name.lower(): f for f in (work / 'pack').glob('*.es[lp]')}
 names = [l[1:].strip() for l in open(stream / '_live-plugins/plugins.txt' if side == 'before' else work / 'pack/_plugins.txt', encoding='utf-8-sig') if l[0] == '*']
 if side == 'after':
     for f in pack.values(): shutil.copyfile(f, data / f.name)

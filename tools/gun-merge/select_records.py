@@ -1,10 +1,12 @@
 """Pick the records a gun needs to load, show, move and sound right. Everything else stays behind."""
 import collections, struct
 from links import offsets
+from kind import ARMOR, ROOT, FUNCTIONS, FUNCTION_TYPES
 
 # Followed when a needed record points at one.
 ASSET = set('''KYWD MSWP SNDR SNCT SOPM STAT MSTT PROJ EXPL LIGH IPDS IPCT TXST AMDL ZOOM IMAD IMGS EFSH ADDN TRNS STAG
 RACE IDLE DEBR LENS AMMO MISC OMOD KSSM ANIO ARTO DMGT RFCT SPGD CLFM GDRY COLL MATT'''.split())
+if ARMOR: ASSET |= {'ARMO', 'ARMA', 'FSTS', 'FSTP'}
 # Found the other way round: these point at the gun's keywords, or are named inside models and animations.
 BY_KEYWORD = ('KSSM', 'RACE', 'IDLE')
 BY_NAME = ('SNDR', 'ADDN')
@@ -25,6 +27,7 @@ class Select:
     def __init__(s, db, guns):
         """guns: the gun plugins to merge. Records of our own plugins that depend on them can move too."""
         s.db, s.guns = db, set(guns)
+        s.whole = set()                             # records whose scripts and effects come along
         s.keep, s.why, s.cut = {}, {}, collections.defaultdict(list)   # cut: (type of the record, field, type it points at)
         dep = {}
         def depends(n, seen=()):
@@ -63,6 +66,8 @@ class Select:
                 if not s.movable(q): continue
                 u = s.type(q)
                 if u is None: continue
+                if k in s.whole and u in FUNCTION_TYPES or u == 'ENCH' and (q[0], s.db.edid(q)) in FUNCTIONS:
+                    s.whole.add(q); todo.append((q, k)); continue
                 ours = u == 'INNR' and s.db.win(q)[0] not in s.guns          # our own naming rules stay
                 if f == 'CTDA' and u == 'KYWD' and t in ('SNDR', 'IDLE') or u == 'LVLI' and t in ('WEAP', 'LVLI') and q[0] not in s.guns:
                     todo.append((q, k)); continue                                # our own ammo lists for robot guns
@@ -95,6 +100,18 @@ class Select:
             for c in alive or sorted(cs, key=lambda c: ('debug' in db.edid(c).lower(), c))[:1]:
                 if c[0] in s.guns: s.recipe(c, k)
         return fit
+    def roots(s):
+        """The guns or armor to start from. Armor the player can't have counts only if something that stays uses it."""
+        db = s.db; mine = [k for k in db.ver if k[0] in s.guns and s.type(k) == ROOT]
+        if not ARMOR: return mine
+        used = set()
+        for n in db.order:
+            if n in s.guns or n in db.dev: continue
+            for r in db.p[n].recs:
+                k = db.p[n].owner(r.fid)
+                if k[0] not in s.guns and db.win(k)[1] is r: used |= {q for _, f, o, q in db.links(n, r) if q[0] in s.guns}
+        s.used = {q for q in used if s.type(q) in ASSET}
+        return [k for k in mine if not db.win(k)[1].flags & 4 or k in used]
     def usable(s, c):
         return True     # a removed recipe makes nothing, so it isn't in s.recipes
     def fate(s, p, v):
@@ -133,6 +150,6 @@ class Select:
         used = set().union(*(graphs(r) for n, r in s.keep.values()))
         for k in db.ver:
             if k not in s.keep and k[0] in s.guns and db.win(k) and own_graph(db.win(k)[1]) in used: s.add(k, 'graph')
-        have = {k[0] for k, (n, r) in s.keep.items() if r.sig == b'WEAP'}
+        have = {k[0] for k, (n, r) in s.keep.items() if r.sig == ROOT.encode()}
         for k in db.ver:
             if k not in s.keep and k[0] in have and k[0] in s.guns and s.type(k) in BY_NAME: s.add(k, 'by name')

@@ -30,6 +30,16 @@ python repo.py <work folder>/merge --write
 - `repo.py`: renumbers this repository's checks and lists.
 - `ids.json`: keeps the numbers the same from one build to the next. Never edit or delete it: saves and text lists depend on them.
 
+## Armor
+
+The same tool merges the armor mods into `IronManArmor.esp`, with `MERGE=armor` in the environment for every script, a list of armor plugins in place of `guns.txt`, and an ID file of its own. `kind.py` holds what differs:
+
+- It starts from every armor the player can have, plus hidden ones that one of our own plugins uses.
+- Armor models, footstep sets and whatever our own plugins point at (models of the modular suits, paints) come along too.
+- Authors' enchantments and scripts stay behind, except for the gear you see through (`FUNCTIONS`), which keeps its effect, scripts and image filters. An armor whose enchantment is from the base game keeps it.
+- Authors' naming rules stay behind, so an item shows its plain name without the color or version.
+- New numbers start at 200000. Guns start at 001000 and the merged visual mods at 400000, so that the plugins can be combined later.
+
 ## Things to know
 
 - An archive loads when a plugin of the same name does, or when the game's INI names it. `package.py` makes empty plugins for the first way; the list has since moved to the second, see [guns](../../guns).

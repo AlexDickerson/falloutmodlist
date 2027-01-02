@@ -7,7 +7,7 @@
 """
 import sys, os, re, csv, json, struct, zlib, collections
 from pathlib import Path
-NAME = 'IronManGuns.esp'
+from kind import NAME
 TEXT = {'.txt', '.ini', '.json', '.js', '.toml', '.xml', '.cfg', '.csv', '.html'}
 CODE = {'.pex', '.dll', '.swf'}
 SKIP = {'meshes', 'textures', 'sound', 'materials', 'music', 'video', 'vis', 'lodsettings', 'fomod'}
