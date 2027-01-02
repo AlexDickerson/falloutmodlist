@@ -64,7 +64,7 @@ def one_try(game, gun, ammo, delay, aimed, empty):
 
 
 def trials(automatic, level):
-    if level == "routine":
+    if level != "release":
         # Early hip fire and a delayed aimed shot, at opposite ends of the speed range.
         return [(1, False, False, DELAYS[0]), (10, True, False, DELAYS[-1])]
     plan = [(agility, aimed, False, d) for agility in (1, 10) for aimed in (False, True) for d in DELAYS]

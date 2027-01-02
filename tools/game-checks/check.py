@@ -581,7 +581,7 @@ def main(argv=None):
     ap.add_argument("--round", help="the round's file, for its test kit")
     ap.add_argument("--out", required=True)
     ap.add_argument("--level", choices=("routine", "deep", "release"),
-                    help="two reloads per weapon, full sweep, or full sweep plus cell timing")
+                    help="routine uses two reloads per weapon. Release requires --full and adds the sweep and cell timing")
     ap.add_argument("--only", help="names of checks, with commas")
     ap.add_argument("--prove", action="store_true", help="also break each thing on purpose, to see whether its check notices")
     ap.add_argument("--file", action="append", default=[], help="a .py file with more checks; can be given several times")
@@ -598,13 +598,17 @@ def main(argv=None):
     ap.add_argument("--copy", type=int, help=argparse.SUPPRESS)      # this call is one of them
     ap.add_argument("--wait", type=float, default=120, help="minutes to queue for a free copy of the game, 120 if left out")
     a = ap.parse_args(argv)
+    if a.level == "deep":
+        ap.error("--level deep is retired. Omit it for routine checks or use --full --level release for a full release")
+    if a.level == "release" and (not a.full or a.only is not None):
+        ap.error("--level release requires --full and cannot be combined with --only")
     try:
         extra = [name for file in a.file for name in load_file(file)]
     except (OSError, ValueError) as error:
         ap.error(str(error))
     if (a.level or a.server_base) and a.round and not a.only:
         a.full = True       # installer passes --full only when no options were supplied
-    level = a.level or ("routine" if a.full and not a.only else "deep")
+    level = a.level or "routine"
     names = a.only.split(",") if a.only else ["util-load", "plugins", *extra] if extra and not a.full else [c.id for c in CHECKS]
     if unknown := set(names) - {c.id for c in CHECKS}:
         ap.error(f"no check called {', '.join(sorted(unknown))}")
