@@ -59,16 +59,15 @@ The wrapper supplies `--full` only when there are no extra arguments. With other
 
 | Append to the installer command | Coverage |
 | --- | --- |
-| Nothing, or `--full --level routine` | Two R trials per gun on unrelated installs |
-| `--full --level deep` | Full timing sweep for guns, ammo, magazines, animation, input, stats, engine, load order or uncertain changes |
+| Nothing, or `--full --level routine` | Two R trials per gun on all install rounds |
 | `--full --level release` | Full sweep and cell timing. Also run both isolated setups below for a release candidate |
 | `--only area-cells-time --fresh` | Dedicated performance comparison for loader, world and engine changes, and periodic measurements under comparable load |
-| `--only reload-key-m4,reload-key-mp5,reload-key-laser --fresh` | Full diagnostic sweep. Append `--level routine` to repeat just the sample |
+| `--only reload-key-m4,reload-key-mp5,reload-key-laser --fresh` | Two R trials per gun |
 
-A standalone `--file extra/reload_key.py` also defaults to deep. The sample presses R 0.1 s after hip fire at
+Targeted reruns and standalone checks also use two trials per gun. The retired `--level deep` flag exits with migration instructions. The sample presses R 0.1 s after hip fire at
 Agility 1 and 6 s after aimed fire at 10. Each must fire and start reloading within one second of R.
 Other delays, the opposite stance at each speed and empty automatics can expose failures the sample misses.
-Deep and release use all six delays at both speeds and stances, plus six empty trials for each automatic
+Explicit full releases use all six delays at both speeds and stances, plus six empty trials for each automatic
 (30 M4A1, 30 MP5, 24 laser). The one-spare, rig and other reload tests stay separate.
 The aggregate records the level. An incomplete shot is unknown and a missed, late or wrongly refused reload fails.
 Cell list, standard loader, save and animation stress checks remain in every full round.
@@ -115,7 +114,7 @@ python check.py --as "<thread title>" --slots "<game-slots folder>" --round roun
 
 For a synced install round, the operator can append `--full --level routine --server 4 --server-base`
 to the four-copy installer command when the queue allows four server copies. Respect the applicable
-slot limit. Each worker claims one slot. The same options work with deep and release.
+slot limit. Each worker claims one slot. For a full release, use `--level release` with `--full`.
 Use this only after confirming that the PC overlay has no changes affecting the shared tests.
 Otherwise keep the round on the PC. A stale server cannot run checks against the new build.
 

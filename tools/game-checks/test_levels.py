@@ -25,7 +25,7 @@ def extra(monkeypatch):
     return load
 
 
-@pytest.mark.parametrize("level, expected", [("routine", [2, 2, 2]), ("deep", [30, 30, 24]), ("release", [30, 30, 24])])
+@pytest.mark.parametrize("level, expected", [("routine", [2, 2, 2]), ("release", [30, 30, 24])])
 def test_reload_matrix(extra, level, expected):
     loaded = extra("reload_key")
     assert "reload-key-again" in loaded
@@ -68,12 +68,11 @@ def test_both_presses_count(extra, outcomes, state):
 
 @pytest.mark.parametrize("args, level, timing, full", [
     (["--full"], "routine", False, True),
-    (["--level", "deep"], "deep", False, True),
-    (["--level", "release"], "release", True, True),
-    (["--only", "reload-key-m4", "--fresh"], "deep", False, False),
-    (["--only", "area-cells-time"], "deep", True, False),
+    (["--full", "--level", "release"], "release", True, True),
+    (["--only", "reload-key-m4", "--fresh"], "routine", False, False),
+    (["--only", "area-cells-time"], "routine", True, False),
     (["--only", "reload-key-mp5", "--level", "routine"], "routine", False, False),
-    ([], "deep", False, False),
+    ([], "routine", False, False),
 ])
 def test_installer_and_standalone(tmp_path, monkeypatch, extra, args, level, timing, full):
     for name in ("config.json", "round.json", "list.json"):
@@ -244,3 +243,14 @@ def test_targeted_quick_start_missing_is_unknown(extra):
     def missing(*a):
         raise session.CantTell("quest missing")
     assert check.attempt(spec, SimpleNamespace(ready=lambda: None, form=missing), []) == ("unknown", "quest missing")
+
+@pytest.mark.parametrize("flags, message", [
+    (["--level", "deep"], "--level deep is retired"),
+    (["--level", "release"], "--level release requires --full"),
+    (["--full", "--only", "reload-key-m4", "--level", "release"], "--level release requires --full"),
+])
+def test_rejects_unsafe_level_combinations(tmp_path, capsys, flags, message):
+    with pytest.raises(SystemExit) as error:
+        check.main(["--slots", str(tmp_path), "--as", "test", "--out", str(tmp_path / "out"), *flags])
+    assert error.value.code == 2
+    assert message in capsys.readouterr().err

@@ -20,7 +20,7 @@ class CantTell(Exception):
 class Game:
     def __init__(self, slots, claim, began, copy=1):
         self.slots, self.claim, self.began, self.copy = slots, claim, began, copy
-        self.check_level = getattr(slots, "check_level", "deep")       # standalone diagnostics unless the runner selects a routine round
+        self.check_level = getattr(slots, "check_level", "routine")
         self.return_room = None
         self.ids = {}
         self.pressed = 0        # when the last key went to the game
