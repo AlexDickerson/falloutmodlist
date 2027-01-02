@@ -199,7 +199,7 @@ def main():
         if x is None: continue
         if x == b'': empty.append(n); continue
         open(f'{out}/{d.p[n].name}', 'wb').write(x)
-    json.dump(ids, open(idfile, 'w'), indent=0, sort_keys=True)
+    json.dump(ids, open(idfile, 'w', newline='\n'), indent=0, sort_keys=True)
     with open(f'{out}/ids.tsv', 'w', encoding='utf-8') as f:
         f.write('plugin\told\tnew\ttype\teditor ID\n')
         for k in sorted(b.keep): f.write(f'{d.p[k[0]].name}\t{k[1]:06X}\t{b.number(k):06X}\t{b.keep[k][1].sig.decode()}\t{b.keep[k][1].edid}\n')

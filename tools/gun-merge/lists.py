@@ -76,7 +76,7 @@ def remap(src, merge, out):
                 if not r: lost.append(m[0]); return m[0]
                 c['remapped'] += 1; return NAME + m[2] + (m[3] or '') + r['new'].rjust(len(m[4]), '0')
             new = link.sub(sub, line)
-            if lost and p.suffix.lower() == '.txt' and len(link.findall(line)) == 1 and not line.lstrip().startswith('#'):
+            if lost and p.suffix.lower() == '.txt' and not line.lstrip().startswith('#'):
                 c['left behind, line dropped'] += 1; odd.append((rel, n, 'dropped', line[:160])); continue
             if lost or any_.search(new): odd.append((rel, n, 'NOT HANDLED' if not line.lstrip().startswith(('#', ';')) else 'comment', line[:160]))
             res.append(new)

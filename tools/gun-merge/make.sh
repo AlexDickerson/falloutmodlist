@@ -1,5 +1,5 @@
 # bash make.sh <plugin snapshot> <profile> <work folder> : survey, build, compare and package the five-gun trial
-set -e
+set -eo pipefail
 cd "$(dirname "$0")/tools"; PY=${PY:-python3}
 S=$1; P=$2; W=$3; G=(mwiim4.esp remington870.esp cw9mmpistol.esp groza.esp "m1 carbine.esp")
 rm -rf "$W/trial" "$W/pack"; mkdir -p "$W"

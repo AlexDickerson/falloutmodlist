@@ -19,7 +19,7 @@ for l in open(f'{out}/ids.tsv', encoding='utf-8').read().splitlines()[1:]:
 back = {v: k for k, v in ids.items()}; assert len(back) == len(ids)
 rep = json.load(open(f'{out}/report.json')); empty = set(rep['empty'])
 old = DB(snap, prof, survey)
-t = tempfile.mkdtemp(dir=os.path.expanduser('~')); files = {f.lower(): f for f in os.listdir(snap)}
+t = tempfile.mkdtemp(dir=out); files = {f.lower(): f for f in os.listdir(snap)}
 rows = json.load(open(survey)); mod = {r['plugin'].lower(): r for r in rows}; order = []
 for n in [l.strip() for l in open(f'{prof}/loadorder.txt', encoding='utf-8-sig') if l[:1] not in '#\n']:
     if n.lower() not in mod or n.lower() in guns | empty: continue
@@ -28,7 +28,7 @@ for n in [l.strip() for l in open(f'{prof}/loadorder.txt', encoding='utf-8-sig')
     order.append(n)
 for n in order:
     src = f'{out}/{n}' if os.path.exists(f'{out}/{n}') else f'{snap}/{files[n.lower()]}'
-    os.symlink(os.path.abspath(src), f'{t}/{n}')
+    os.link(src, f'{t}/{n}')                                  # Windows needs extra rights for symbolic links
 open(f'{t}/loadorder.txt', 'w').write('\n'.join(order)); json.dump([r for r in rows if r['plugin'].lower() not in guns | empty] + [dict(plugin=NAME, mod='merge')], open(f'{t}/s.json', 'w'))
 new = DB(t, t, f'{t}/s.json')
 bad = collections.Counter(); ex = {}

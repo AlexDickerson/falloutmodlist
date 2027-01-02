@@ -52,3 +52,8 @@ def test_left_behind_lines_go_and_star_lines_name_each_item(tmp_path):
 def test_script_lines_are_never_dropped(tmp_path):
     t = remap(tmp_path, 'a.js', '{"forms":["gun.esp|000FA5"]},\n{"forms":["gun.esp|000999"]},')
     assert t == '{"forms":["IronManGuns.esp|003FA5"]},\n{"forms":["gun.esp|000999"]},'
+
+
+def test_a_line_that_pairs_a_gun_with_a_left_behind_part_goes(tmp_path):
+    t = remap(tmp_path, 'a.txt', 'barrel|gun.esp|000FA5|gun.esp|000999|39\nend')
+    assert t == 'end'
