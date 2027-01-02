@@ -33,6 +33,7 @@ python repo.py <work folder>/merge --write
 ## Things to know
 
 - An archive loads when a plugin of the same name does, or when the game's INI names it. `package.py` makes empty plugins for the first way; the list has since moved to the second, see [guns](../../guns).
+- A gun mod with its own animation graph (`GunBehaviorHoneyBadger.hkx` and the like) ties its draw, aim and reload records (IDLE) to that graph by file name only. They must all come along, or the gun can't be drawn. `verify.py` counts them per graph.
 - Merged IDs are a block of 4096 per source, then the old last three digits.
 - The merged plugin loads before the first of our plugins that uses it. `SelectFire.esp` has to move up in front of it.
 - "(personal)" and "(dev only)" mods never decide what goes into the merged plugin.
