@@ -152,7 +152,9 @@ Then `start`, `send`, `stop` and `release` as on the server. Further:
 
 ## Installing
 
-One installer works at a time. Install only when `installing.md` is in the notebook, and follow it. The lock is `python game.py --state "<slots>" claim --pc --install --as "Codex ALE-n" --for "..."`; the tool refuses it while someone else holds or uses the PC, also while the owner is in the game or Mod Organizer, and until installs are switched on for you. The installer's snapshot and full check apply to your install as to any other.
+One installer works at a time. Install only when `installing.md` is in the notebook, and follow it. The lock is `python game.py --state "<slots>" claim --pc --install --as "Codex ALE-n" --for "..."`; the tool refuses it while someone else holds or uses the PC, also while the owner is in the game or Mod Organizer, and until installs are switched on for you. Follow the installer's backup, master and file checks, snapshot, startup and load check, crash check, cleanup and sync.
+
+For iterative installs, select targeted checks for the features changed in that build. Run the full routine suite at the pre-compile checkpoint. Use the exhaustive suite only for an explicit full release. See [game check commands](tools/game-checks/README.md#install-rounds).
 
 The last step of your install brings the server up to date, while you still hold the claim. Wait for it to finish, then release without starting a second sync:
 

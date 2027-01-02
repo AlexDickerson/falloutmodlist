@@ -52,17 +52,17 @@ To mark a check, find out first whether it is safe:
 
 ## Install rounds
 
-The installer passes the round, isolated list, copies and extra files to this runner.
-Use `sh full-check.sh <game-checks folder> <new output folder>` after releasing the install claim.
-The wrapper supplies `--full` only when there are no extra arguments. With other flags, include
-`--full` or specify a level with the round. `--only` always wins for a targeted rerun.
+Iterative installs require startup and load verification, a crash log check, and targeted checks for the features changed in the build. Use explicit check IDs and add any required `--file` arguments. Follow the installer notebook for backups, cleanup and sync.
 
-| Append to the installer command | Coverage |
+After releasing the install claim, use the wrapper with the check selection shown below. The bare wrapper selects the full suite, which is used at the pre-compile checkpoint.
+
+| Append to `sh full-check.sh <game-checks folder> <new output folder>` | When to use it |
 | --- | --- |
-| Nothing, or `--full --level routine` | Two R trials per gun on all install rounds |
-| `--full --level release` | Full sweep and cell timing. Also run both isolated setups below for a release candidate |
-| `--only area-cells-time --fresh` | Dedicated performance comparison for loader, world and engine changes, and periodic measurements under comparable load |
-| `--only reload-key-m4,reload-key-mp5,reload-key-laser --fresh` | Two R trials per gun |
+| `--only <changed-ids> --fresh` | Iterative install or targeted rerun |
+| `--full --level routine` | Pre-compile checkpoint with two reload trials per gun |
+| `--full --level release` | Full release with exhaustive reloads and cell timing. Also run both isolated setups below |
+
+Select `--only area-cells-time --fresh` for a dedicated performance comparison when relevant.
 
 Targeted reruns and standalone checks also use two trials per gun. The retired `--level deep` flag exits with migration instructions. The sample presses R 0.1 s after hip fire at
 Agility 1 and 6 s after aimed fire at 10. Each must fire and start reloading within one second of R.
@@ -112,7 +112,7 @@ python check.py --as "<thread title>" --slots "<game-slots folder>" --round roun
 
 ## Copies on the server
 
-For a synced install round, the operator can append `--full --level routine --server 4 --server-base`
+For a synced pre-compile run, the operator can append `--full --level routine --server 4 --server-base`
 to the four-copy installer command when the queue allows four server copies. Respect the applicable
 slot limit. Each worker claims one slot. For a full release, use `--level release` with `--full`.
 Use this only after confirming that the PC overlay has no changes affecting the shared tests.
