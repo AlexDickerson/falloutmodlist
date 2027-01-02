@@ -20,8 +20,8 @@ namespace
 
 	constexpr const char*      PAGE{ "Rig/index.html" };
 	constexpr const char*      LAYOUTS_FILE{ "Data\\F4SE\\Plugins\\Rig_Layouts.txt" };
-	constexpr std::string_view PLUGIN{ "IronManRig.esp" };
-	constexpr RE::TESFormID    POUCH{ 0x803 };
+	constexpr std::string_view PLUGIN{ "IronMan.esp" };
+	constexpr RE::TESFormID    POUCH{ 0xA1D803 };
 	constexpr RE::TESFormID    STIMPAK{ 0x00023736 };
 	constexpr RE::TESFormID    RADAWAY{ 0x00023742 };
 

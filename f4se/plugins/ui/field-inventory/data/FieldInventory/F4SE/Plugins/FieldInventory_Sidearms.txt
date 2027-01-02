@@ -1,10 +1,10 @@
 ; Guns that go in the sidearm slot, as "plugin:ID  name". Every other gun takes a primary slot.
 ; Used only while WeaponBalance.esp has no sidearm keyword (000900). Read when the game starts.
-IronManGuns.esp:01200C  The Gambler
-IronManGuns.esp:012F9A  Ruger Super Redhawk
-IronManGuns.esp:01305D  Little Subsonic .22
-IronManGuns.esp:01309A  Ruger MK III
-IronManGuns.esp:0130CD  .22 Autorevolver
+IronMan.esp:01200C  The Gambler
+IronMan.esp:012F9A  Ruger Super Redhawk
+IronMan.esp:01305D  Little Subsonic .22
+IronMan.esp:01309A  Ruger MK III
+IronMan.esp:0130CD  .22 Autorevolver
 45autopistol.esp:000894  A Light Shining In Darkness
 45autopistol.esp:000F99  M1911
 9mmpistol.esp:00088A  L'Innocence
@@ -12,27 +12,27 @@ IronManGuns.esp:0130CD  .22 Autorevolver
 9mmpistol.esp:00088C  Maria
 9mmpistol.esp:00088D  Bloody Mary
 9mmpistol.esp:000F99  Browning Hi-Power
-IronManGuns.esp:04B86F  Borchardt C93
-IronManGuns.esp:04BF9B  Borchardt C93
-IronManGuns.esp:056026  Kimber Custom
-IronManGuns.esp:05C5BF  Makarov PM
-IronManGuns.esp:060F9C  Desert Eagle
-IronManGuns.esp:066C94  TT-33 Tokarev
-IronManGuns.esp:06A94A  Beretta M9
-IronManGuns.esp:07D580  PL-15 Lebedev
-IronManGuns.esp:07D7F0  M1911
-IronManGuns.esp:001611  Death And Taxes
-IronManGuns.esp:001612  Skinny's Side Piece
-IronManGuns.esp:001FA5  Browning Hi-Power
-IronManGuns.esp:092742  HK MK 23
-IronManGuns.esp:092E5C  Lambda Protocol
-IronManGuns.esp:092E5D  The Phantom
-IronManGuns.esp:093ED2  Glock 86
-IronManGuns.esp:093F9D  Prototype PDS-987 "Patriot"
-IronManGuns.esp:094609  The Deputy
-IronManGuns.esp:094FAA  Colt Police Positive
-IronManGuns.esp:095743  Auto-9
-IronManGuns.esp:095F99  Beretta 93R
+IronMan.esp:04B86F  Borchardt C93
+IronMan.esp:04BF9B  Borchardt C93
+IronMan.esp:056026  Kimber Custom
+IronMan.esp:05C5BF  Makarov PM
+IronMan.esp:060F9C  Desert Eagle
+IronMan.esp:066C94  TT-33 Tokarev
+IronMan.esp:06A94A  Beretta M9
+IronMan.esp:07D580  PL-15 Lebedev
+IronMan.esp:07D7F0  M1911
+IronMan.esp:001611  Death And Taxes
+IronMan.esp:001612  Skinny's Side Piece
+IronMan.esp:001FA5  Browning Hi-Power
+IronMan.esp:092742  HK MK 23
+IronMan.esp:092E5C  Lambda Protocol
+IronMan.esp:092E5D  The Phantom
+IronMan.esp:093ED2  Glock 86
+IronMan.esp:093F9D  Prototype PDS-987 "Patriot"
+IronMan.esp:094609  The Deputy
+IronMan.esp:094FAA  Colt Police Positive
+IronMan.esp:095743  Auto-9
+IronMan.esp:095F99  Beretta 93R
 d50ae.esp:000800  Deagle .50 AE
 d50ae.esp:000851  Deagle .50 AE Akimbo
 d50ae.esp:00096B  Prejudice
@@ -40,32 +40,32 @@ d50ae.esp:00096C  El Desquite
 d50ae.esp:00096D  Celeri Finis
 d50ae.esp:00096E  Diagle
 d50ae.esp:00096F  Entitled
-IronManGuns.esp:09F015  Paladin's Peacemaker
-IronManGuns.esp:09F016  The Grunt
-IronManGuns.esp:09FF9D  SIG Sauer 12.7mm
-IronManGuns.esp:0A5030  Prototype PV-69 "Vaporizer"
-IronManGuns.esp:0A5055  Prototype PP-77 "Pheonix"
-IronManGuns.esp:0A5F9C  West-Tek Discharger
-IronManGuns.esp:0AAE52  The Executive
-IronManGuns.esp:0AAE54  Highwayman Handcannon
-IronManGuns.esp:0AAE56  Molerat Remover
-IronManGuns.esp:0AAFA2  Taurus Judge
-IronManGuns.esp:0B0014  Mateba Model 6
-IronManGuns.esp:0B0036  Serenity
-IronManGuns.esp:0B0037  El Diablo
-IronManGuns.esp:0B800D  Smith & Wesson Model 59
-IronManGuns.esp:0B804C  Hellraisers Heatmaker
-IronManGuns.esp:0B804D  Protector's Pistol
-IronManGuns.esp:0B8F9A  Hush Puppy
+IronMan.esp:09F015  Paladin's Peacemaker
+IronMan.esp:09F016  The Grunt
+IronMan.esp:09FF9D  SIG Sauer 12.7mm
+IronMan.esp:0A5030  Prototype PV-69 "Vaporizer"
+IronMan.esp:0A5055  Prototype PP-77 "Pheonix"
+IronMan.esp:0A5F9C  West-Tek Discharger
+IronMan.esp:0AAE52  The Executive
+IronMan.esp:0AAE54  Highwayman Handcannon
+IronMan.esp:0AAE56  Molerat Remover
+IronMan.esp:0AAFA2  Taurus Judge
+IronMan.esp:0B0014  Mateba Model 6
+IronMan.esp:0B0036  Serenity
+IronMan.esp:0B0037  El Diablo
+IronMan.esp:0B800D  Smith & Wesson Model 59
+IronMan.esp:0B804C  Hellraisers Heatmaker
+IronMan.esp:0B804D  Protector's Pistol
+IronMan.esp:0B8F9A  Hush Puppy
 dlcnukaworld.esm:007BC6  Acid Soaker
 dlcnukaworld.esm:007BC8  Thirst Zapper
 dlcnukaworld.esm:01A5BE  Animatronic Alien Blaster
 dlcnukaworld.esm:0415B3  Western Revolver
 dlcnukaworld.esm:05221E  .44
-IronManGuns.esp:0BC100  Burning Judgement
-IronManGuns.esp:0BC131  Armistice - DEBUG
-IronManGuns.esp:0BC1A3  1911 - Big
-IronManGuns.esp:0BC808  M1911
+IronMan.esp:0BC100  Burning Judgement
+IronMan.esp:0BC131  Armistice - DEBUG
+IronMan.esp:0BC1A3  1911 - Big
+IronMan.esp:0BC808  M1911
 fallout4.esm:004822  10mm
 fallout4.esm:024F55  Pipe
 fallout4.esm:09983B  Laser
@@ -76,49 +76,49 @@ fallout4.esm:0FF995  Alien Blaster
 fallout4.esm:100AE9  Plasma
 fallout4.esm:14831B  Pipe Revolver
 fallout4.esm:1633CC  Institute
-IronManGuns.esp:0CFF9B  FN Five-seveN
+IronMan.esp:0CFF9B  FN Five-seveN
 folon - webley1913.esp:000F99  Webley Model 1913
-IronManGuns.esp:0E0F9C  Dardick
-IronManGuns.esp:0E6F9B  Glock 19
-IronManGuns.esp:0E801E  Heckler & Koch HK45C
-IronManGuns.esp:0ED048  HK MK 23
-IronManGuns.esp:0ED800  HK MK 23
-IronManGuns.esp:121F9B  MP-443 Grach
-IronManGuns.esp:124F99  Basilisk
-IronManGuns.esp:12CF9B  Staccato P 2011
-IronManGuns.esp:12F800  SIG Sauer P320
-IronManGuns.esp:12F876  Money Maker
-IronManGuns.esp:12F877  Mint Chip
-IronManGuns.esp:12F878  Meltwater
-IronManGuns.esp:12F879  Silver Maple
-IronManGuns.esp:12F87A  State Of War
+IronMan.esp:0E0F9C  Dardick
+IronMan.esp:0E6F9B  Glock 19
+IronMan.esp:0E801E  Heckler & Koch HK45C
+IronMan.esp:0ED048  HK MK 23
+IronMan.esp:0ED800  HK MK 23
+IronMan.esp:121F9B  MP-443 Grach
+IronMan.esp:124F99  Basilisk
+IronMan.esp:12CF9B  Staccato P 2011
+IronMan.esp:12F800  SIG Sauer P320
+IronMan.esp:12F876  Money Maker
+IronMan.esp:12F877  Mint Chip
+IronMan.esp:12F878  Meltwater
+IronMan.esp:12F879  Silver Maple
+IronMan.esp:12F87A  State Of War
 n99cpistol.esp:000F99  Colt N99
-IronManGuns.esp:134F99  Officer's revolver
+IronMan.esp:134F99  Officer's revolver
 revolvers of the wasteland.esp:000117  Colt Single Action Army
 revolvers of the wasteland.esp:00013A  Iver Johnson Revolver
 revolvers of the wasteland.esp:000F99  Handmade Revolver
-IronManGuns.esp:147F99  RSh-12
-IronManGuns.esp:14A096  Wattz 1500
-IronManGuns.esp:14A0A5  Glock 85
-IronManGuns.esp:14A167  M1911
-IronManGuns.esp:14A16E  Browning Hi-Power
-IronManGuns.esp:14A172  Beretta M9
-IronManGuns.esp:14AF99  Colt 7520
+IronMan.esp:147F99  RSh-12
+IronMan.esp:14A096  Wattz 1500
+IronMan.esp:14A0A5  Glock 85
+IronMan.esp:14A167  M1911
+IronMan.esp:14A16E  Browning Hi-Power
+IronMan.esp:14A172  Beretta M9
+IronMan.esp:14AF99  Colt 7520
 sigsauer127.esp:00085E  12.7mm
 sigsauer127.esp:00085F  12.7mm
 sigsauer127.esp:000F99  SIG Sauer 12.7mm
-IronManGuns.esp:14D9A8  SIG Sauer P220
-IronManGuns.esp:152298  SIG Sauer P226
-IronManGuns.esp:15A0D3  SIG Sauer ''Gordon''
-IronManGuns.esp:15AF9B  SIG Sauer P320
-IronManGuns.esp:163A09  SIG Sauer P322
-IronManGuns.esp:16B202  SIG Sauer P365 XMacro
-IronManGuns.esp:17881C  SR-1MP "Gyrza"
-IronManGuns.esp:1814D9  .357 Magnum
-IronManGuns.esp:181725  R115 Archangel
-IronManGuns.esp:18177B  Tina's Bundle of Joy
-IronManGuns.esp:181862  Doom Doom
-IronManGuns.esp:1818BE  Wolf's Law
-IronManGuns.esp:1818CF  Killing Joke
-IronManGuns.esp:18AF99  .223 Pistol
-IronManGuns.esp:19100C  Welrod Mk II
+IronMan.esp:14D9A8  SIG Sauer P220
+IronMan.esp:152298  SIG Sauer P226
+IronMan.esp:15A0D3  SIG Sauer ''Gordon''
+IronMan.esp:15AF9B  SIG Sauer P320
+IronMan.esp:163A09  SIG Sauer P322
+IronMan.esp:16B202  SIG Sauer P365 XMacro
+IronMan.esp:17881C  SR-1MP "Gyrza"
+IronMan.esp:1814D9  .357 Magnum
+IronMan.esp:181725  R115 Archangel
+IronMan.esp:18177B  Tina's Bundle of Joy
+IronMan.esp:181862  Doom Doom
+IronMan.esp:1818BE  Wolf's Law
+IronMan.esp:1818CF  Killing Joke
+IronMan.esp:18AF99  .223 Pistol
+IronMan.esp:19100C  Welrod Mk II

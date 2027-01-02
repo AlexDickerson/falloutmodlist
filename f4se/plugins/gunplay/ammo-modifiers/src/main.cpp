@@ -10,8 +10,8 @@
 
 namespace
 {
-	constexpr std::string_view PLUGIN_FILE{ "AmmoModifiers.esp" };
-	constexpr RE::TESFormID    TIERS_ID{ 0x800 };
+	constexpr std::string_view PLUGIN_FILE{ "IronMan.esp" };
+	constexpr RE::TESFormID    TIERS_ID{ 0xA01800 };
 
 	// The game keeps changed globals in the save, which would hide later edits to the ESP. So the value the
 	// ESP had at startup is put back when a game starts or loads.

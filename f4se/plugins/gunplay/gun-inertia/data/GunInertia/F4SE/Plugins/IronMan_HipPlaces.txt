@@ -2,19 +2,19 @@
 # plugin|ID of a gun or an attachment|right forward up|degrees: muzzle up, tip right, muzzle left|name
 # Lengths are in game units (1.43 cm). The lines of a gun and of all its attachments add up.
 # Mossberg 590: lower with a sight on it, so that the sight doesn't cover the screen.
-IronManGuns.esp|11586C|0 0 -1.5|0 0 0|Aimpoint H2
-IronManGuns.esp|11586D|0.3 0 -2.5|0 0 0.5|Elcan SpecterDR
-IronManGuns.esp|11586E|0 0 -1.5|0 0 0|EOTech XPS & Magnifier
-IronManGuns.esp|11586F|0 0 -1.5|0 0 0|EOTech XPS
-IronManGuns.esp|115870|0 0 -0.5|0 0 0|Holosun HS510C
-IronManGuns.esp|115871|0.3 0 -2.5|0 0 0.5|Leupold HAMR
-IronManGuns.esp|115872|0 0 -1.5|0 0 0|Meprolight M5
-IronManGuns.esp|115873|0 0 -1.5|0 0 0|Monstrum Prism
-IronManGuns.esp|115874|0 0 -0.5|0 0 0|NcStar Red Dot
-IronManGuns.esp|115875|0 0 -2.5|0 0 0|Nightforce ATACR
-IronManGuns.esp|115876|0.3 0 -2.5|0 0 0.5|SIG Bravo5
-IronManGuns.esp|115877|0 0 -1.5|0 0 0|SIG Romeo5X
-IronManGuns.esp|115878|0.3 0 -2.5|0 0 0.5|Swampfox Trihawk
-IronManGuns.esp|115879|0 0 -1.5|0 0 0|Trijicon MRO
-IronManGuns.esp|11587A|0.3 0 -2.5|0 0 0.5|Vortex Spitfire
-IronManGuns.esp|11587B|0 0 -1.5|0 0 0|Vortex UH1
+IronMan.esp|11586C|0 0 -1.5|0 0 0|Aimpoint H2
+IronMan.esp|11586D|0.3 0 -2.5|0 0 0.5|Elcan SpecterDR
+IronMan.esp|11586E|0 0 -1.5|0 0 0|EOTech XPS & Magnifier
+IronMan.esp|11586F|0 0 -1.5|0 0 0|EOTech XPS
+IronMan.esp|115870|0 0 -0.5|0 0 0|Holosun HS510C
+IronMan.esp|115871|0.3 0 -2.5|0 0 0.5|Leupold HAMR
+IronMan.esp|115872|0 0 -1.5|0 0 0|Meprolight M5
+IronMan.esp|115873|0 0 -1.5|0 0 0|Monstrum Prism
+IronMan.esp|115874|0 0 -0.5|0 0 0|NcStar Red Dot
+IronMan.esp|115875|0 0 -2.5|0 0 0|Nightforce ATACR
+IronMan.esp|115876|0.3 0 -2.5|0 0 0.5|SIG Bravo5
+IronMan.esp|115877|0 0 -1.5|0 0 0|SIG Romeo5X
+IronMan.esp|115878|0.3 0 -2.5|0 0 0.5|Swampfox Trihawk
+IronMan.esp|115879|0 0 -1.5|0 0 0|Trijicon MRO
+IronMan.esp|11587A|0.3 0 -2.5|0 0 0.5|Vortex Spitfire
+IronMan.esp|11587B|0 0 -1.5|0 0 0|Vortex UH1

@@ -6,9 +6,9 @@
 
 namespace
 {
-	constexpr std::string_view PLUGIN_FILE{ "PowerArmorWeapons.esp" };
-	constexpr RE::TESFormID    WEAPONS_ID{ 0x800 };
-	constexpr RE::TESFormID    RACES_ID{ 0x801 };
+	constexpr std::string_view PLUGIN_FILE{ "IronMan.esp" };
+	constexpr RE::TESFormID    WEAPONS_ID{ 0xA2C800 };
+	constexpr RE::TESFormID    RACES_ID{ 0xA2C801 };
 
 	const RE::BGSListForm* restricted{ nullptr };
 	const RE::BGSListForm* races{ nullptr };
