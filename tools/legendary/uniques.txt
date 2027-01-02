@@ -292,6 +292,6 @@ diadks.esp:000070
 diadks.esp:000071
 diadks.esp:000072
 ironmanguns.esp:0E0F9C
-tumba_gunner_collection.esp:000948
-tumba_gunner_collection.esp:0009BA
-tumba_gunner_collection.esp:000A53
+ironmanarmor.esp:242948
+ironmanarmor.esp:2429BA
+ironmanarmor.esp:242A53

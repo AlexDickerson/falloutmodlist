@@ -14,4 +14,4 @@ A Fallout 4 modlist about scavenging the Commonwealth for guns and armor, then b
 
 [modlist/](modlist) holds a snapshot of the live setup: load order, our own plugins, and an inventory of every mod.
 
-Do not commit mod archives, other authors' assets or plugin data, saves, API keys or login tokens. The merged gun plugins made by [tools/gun-merge](tools/gun-merge) are the one exception.
+Do not commit mod archives, other authors' assets or plugin data, saves, API keys or login tokens. The merged plugins made by [tools/gun-merge](tools/gun-merge) and [tools/visual-merge](tools/visual-merge) are the one exception.

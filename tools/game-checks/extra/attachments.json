@@ -84,7 +84,7 @@
 {"name": "Munitions_TestGun_PyroCell02", "plugin": "munitions - an ammo expansion.esl", "id": "0000BA", "modes": ["semi"], "rounds": 3, "receivers": [{"mode": "auto", "plugin": "fallout4.esm", "id": "15B044"}, {"mode": "semi", "plugin": "ironmanattachments.esp", "id": "000BF0"}]},
 {"name": "MW Minigun", "plugin": "ironmanguns.esp", "id": "12985F", "modes": ["auto"], "rounds": 3, "receivers": []},
 {"name": "Norinco Type 56", "plugin": "ironmanguns.esp", "id": "173800", "modes": ["semi"], "rounds": 3, "receivers": []},
-{"name": "Perdition", "plugin": "tumba_gunner_collection.esp", "id": "000A53", "modes": ["auto"], "rounds": 3, "receivers": []},
+{"name": "Perdition", "plugin": "ironmanarmor.esp", "id": "242A53", "modes": ["auto"], "rounds": 3, "receivers": []},
 {"name": "PP-19 Bizon", "plugin": "ironmanguns.esp", "id": "130001", "modes": ["auto", "semi"], "rounds": 3, "receivers": [{"mode": "auto", "plugin": "ironmanguns.esp", "id": "130034"}, {"mode": "semi", "plugin": "ironmanguns.esp", "id": "130095"}]},
 {"name": "PP-91 Kedr", "plugin": "ironmanguns.esp", "id": "0F6811", "modes": ["auto", "semi"], "rounds": 3, "receivers": [{"mode": "auto", "plugin": "ironmanguns.esp", "id": "0F6892"}, {"mode": "semi", "plugin": "ironmanguns.esp", "id": "0F6891"}]},
 {"name": "PPS-43", "plugin": "ironmanguns.esp", "id": "13F929", "modes": ["auto"], "rounds": 3, "receivers": []},
