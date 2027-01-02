@@ -785,8 +785,8 @@ def rolls(game, kit):
 
 
 # ---------------------------------------------------------------- 9. round by round
-SINGLE = {"Browning Auto-5": ("CWAuto5.esp", "000AC9"), "Winchester Model 1887": ("Dak1887.esp", "000F9E"),
-          "Vintage Repeater": ("DakVintageRepeater.esp", "000F0D"), "Streetsweeper": ("STREETSWEEPER.esp", "000800")}
+SINGLE = {"Browning Auto-5": ("IronManGuns.esp", "08BAC9"), "Winchester Model 1887": ("IronManGuns.esp", "0A0F9E"),
+          "Vintage Repeater": ("IronManGuns.esp", "0BAF0D"), "Streetsweeper": ("IronManGuns.esp", "17C800")}
 
 
 def loads(game, shots):

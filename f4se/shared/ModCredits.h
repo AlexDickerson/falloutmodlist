@@ -6,6 +6,7 @@
 #include <charconv>
 #include <cstdint>
 #include <istream>
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -27,10 +28,11 @@ namespace ModCredits
 	{
 		std::string                  plugin;
 		std::optional<std::uint32_t> formID;  // within that plugin; nothing means the whole plugin
+		std::uint32_t                lastID{ 0 };  // the end of a range, or the same as formID
 		Credit                       credit;
 	};
 
-	// One line: plugin|* or form ID in hex|mod|author|short author. Nothing for comments, blank and broken lines.
+	// One line: plugin|* or form ID in hex or a range of them, 17000-17FFF|mod|author|short author. Nothing for comments, blank and broken lines.
 	inline std::optional<Entry> ParseLine(std::string_view a_line)
 	{
 		if (a_line.empty() || a_line.front() == '#') {
@@ -55,12 +57,19 @@ namespace ModCredits
 			return std::nullopt;
 		}
 		if (id != "*") {
-			std::uint32_t formID = 0;
-			const auto    result = std::from_chars(id.data(), id.data() + id.size(), formID, 16);
-			if (id.empty() || result.ec != std::errc{} || result.ptr != id.data() + id.size()) {
+			const auto number = [](std::string_view a_text) -> std::optional<std::uint32_t> {
+				std::uint32_t value = 0;
+				const auto    result = std::from_chars(a_text.data(), a_text.data() + a_text.size(), value, 16);
+				return !a_text.empty() && result.ec == std::errc{} && result.ptr == a_text.data() + a_text.size() ? std::optional(value) : std::nullopt;
+			};
+			const auto dash = id.find('-');
+			const auto first = number(id.substr(0, dash));
+			const auto last = dash == std::string_view::npos ? first : number(id.substr(dash + 1));
+			if (!first || !last || *last < *first) {
 				return std::nullopt;
 			}
-			entry.formID = formID;
+			entry.formID = first;
+			entry.lastID = *last;
 		}
 		return entry;
 	}
@@ -75,6 +84,7 @@ namespace ModCredits
 		{
 			plugins.clear();
 			records.clear();
+			ranges.clear();
 			for (std::string line; std::getline(a_file, line);) {
 				auto entry = ParseLine(line);
 				if (!entry) {
@@ -84,7 +94,9 @@ namespace ModCredits
 				if (!first) {
 					continue;
 				}
-				if (entry->formID) {
+				if (entry->formID && entry->lastID != *entry->formID) {
+					ranges.insert_or_assign(*first + *entry->formID, Range{ *first + entry->lastID, std::move(entry->credit) });
+				} else if (entry->formID) {
 					records.insert_or_assign(*first + *entry->formID, std::move(entry->credit));
 				} else {
 					plugins.insert_or_assign(*first, std::move(entry->credit));
@@ -99,13 +111,24 @@ namespace ModCredits
 			if (const auto it = records.find(a_formID); it != records.end()) {
 				return &it->second;
 			}
+			// The last range that starts at or before the record. Ranges don't overlap.
+			if (auto it = ranges.upper_bound(a_formID); it != ranges.begin() && a_formID <= (--it)->second.last) {
+				return &it->second.credit;
+			}
 			// Light plugins share the index FE and have three more digits of their own.
 			const auto it = plugins.find(a_formID & (a_formID >> 24 == 0xFE ? 0xFFFFF000 : 0xFF000000));
 			return it != plugins.end() ? &it->second : nullptr;
 		}
 
 	private:
+		struct Range
+		{
+			std::uint32_t last;
+			Credit        credit;
+		};
+
 		std::unordered_map<std::uint32_t, Credit> plugins;
 		std::unordered_map<std::uint32_t, Credit> records;
+		std::map<std::uint32_t, Range>            ranges;  // by first record
 	};
 }

@@ -2,12 +2,12 @@
  {
   "key": "others-reinforcer-cod-sig-family",
   "name": "Reinforcer",
-  "plugin": "[COD]SIG-Family.esp",
-  "id": "0001F7",
+  "plugin": "IronManGuns.esp",
+  "id": "03E1F7",
   "first": [
    [
-    "[COD]SIG-Family.esp",
-    "00022A"
+    "IronManGuns.esp",
+    "03E22A"
    ]
   ],
   "parts": [
@@ -184,16 +184,16 @@
  {
   "key": "others-aa-12-aalpha12",
   "name": "AA-12",
-  "plugin": "AAlpha12.esp",
-  "id": "000800",
+  "plugin": "IronManGuns.esp",
+  "id": "040800",
   "first": [
    [
-    "AAlpha12.esp",
-    "000885"
+    "IronManGuns.esp",
+    "040885"
    ],
    [
-    "AAlpha12.esp",
-    "00088D"
+    "IronManGuns.esp",
+    "04088D"
    ]
   ],
   "parts": [
@@ -316,16 +316,16 @@
  {
   "key": "others-bozar-bullpupbozar",
   "name": "Bozar",
-  "plugin": "BullpupBozar.esp",
-  "id": "000847",
+  "plugin": "IronManGuns.esp",
+  "id": "052847",
   "first": [
    [
-    "BullpupBozar.esp",
-    "000803"
+    "IronManGuns.esp",
+    "052803"
    ],
    [
-    "BullpupBozar.esp",
-    "00081A"
+    "IronManGuns.esp",
+    "05281A"
    ]
   ],
   "parts": [
@@ -484,12 +484,12 @@
  {
   "key": "others-m249-saw-combinedarmsnv",
   "name": "M249 SAW",
-  "plugin": "CombinedArmsNV.esp",
-  "id": "0178D6",
+  "plugin": "IronManGuns.esp",
+  "id": "0758D6",
   "first": [
    [
-    "CombinedArmsNV.esp",
-    "018076"
+    "IronManGuns.esp",
+    "076076"
    ]
   ],
   "parts": [
@@ -618,12 +618,12 @@
  {
   "key": "others-fn-p90-combinedarmsexpack",
   "name": "FN P90",
-  "plugin": "CombinedArmsEXPack.esp",
-  "id": "007557",
+  "plugin": "IronManGuns.esp",
+  "id": "05E557",
   "first": [
    [
-    "CombinedArmsEXPack.esp",
-    "007555"
+    "IronManGuns.esp",
+    "05E555"
    ]
   ],
   "parts": [
@@ -686,8 +686,8 @@
  {
   "key": "others-sv-98-combinedarmsnv",
   "name": "SV-98",
-  "plugin": "CombinedArmsNV.esp",
-  "id": "04760D",
+  "plugin": "IronManGuns.esp",
+  "id": "07D60D",
   "first": [],
   "parts": [
    {
@@ -785,8 +785,8 @@
  {
   "key": "others-factor-factor",
   "name": "Factor",
-  "plugin": "Factor.esp",
-  "id": "00081B",
+  "plugin": "IronManGuns.esp",
+  "id": "0CD81B",
   "first": [],
   "parts": [
    {
@@ -884,8 +884,8 @@
  {
   "key": "others-nv4-iw_nv4",
   "name": "NV4",
-  "plugin": "IW_NV4.esp",
-  "id": "000F99",
+  "plugin": "IronManGuns.esp",
+  "id": "0F5F99",
   "first": [],
   "parts": [
    {
@@ -977,12 +977,12 @@
  {
   "key": "others-fostech-origin-12-forigin12",
   "name": "Fostech Origin 12",
-  "plugin": "FOrigin12.esp",
-  "id": "000F9F",
+  "plugin": "IronManGuns.esp",
+  "id": "0E1F9F",
   "first": [
    [
-    "FOrigin12.esp",
-    "000FA2"
+    "IronManGuns.esp",
+    "0E1FA2"
    ]
   ],
   "parts": [
@@ -1081,16 +1081,16 @@
  {
   "key": "others-salvation-g3family",
   "name": "Salvation",
-  "plugin": "G3Family.esp",
-  "id": "0000B7",
+  "plugin": "IronManGuns.esp",
+  "id": "0E30B7",
   "first": [
    [
-    "G3Family.esp",
-    "00004B"
+    "IronManGuns.esp",
+    "0E304B"
    ],
    [
-    "G3Family.esp",
-    "000FC9"
+    "IronManGuns.esp",
+    "0E3FC9"
    ]
   ],
   "parts": [
@@ -1255,12 +1255,12 @@
  {
   "key": "others-honey-badger-ghbadger",
   "name": "Honey Badger",
-  "plugin": "GHbadger.esp",
-  "id": "000F99",
+  "plugin": "IronManGuns.esp",
+  "id": "0E4F99",
   "first": [
    [
-    "GHbadger.esp",
-    "00009A"
+    "IronManGuns.esp",
+    "0E409A"
    ]
   ],
   "parts": [
@@ -1347,8 +1347,8 @@
  {
   "key": "others-kv-broadside-kvbroadside",
   "name": "KV Broadside",
-  "plugin": "KVBroadside.esp",
-  "id": "000800",
+  "plugin": "IronManGuns.esp",
+  "id": "0F9800",
   "first": [],
   "parts": [
    {
@@ -1440,16 +1440,16 @@
  {
   "key": "others-vulcan-m-malyuk-malyuk",
   "name": "Vulcan-M \"Malyuk\"",
-  "plugin": "Malyuk.esp",
-  "id": "00003B",
+  "plugin": "IronManGuns.esp",
+  "id": "11803B",
   "first": [
    [
-    "Malyuk.esp",
-    "000F9E"
+    "IronManGuns.esp",
+    "118F9E"
    ],
    [
-    "Malyuk.esp",
-    "000FAA"
+    "IronManGuns.esp",
+    "118FAA"
    ]
   ],
   "parts": [
@@ -1536,12 +1536,12 @@
  {
   "key": "others-objective-rifle-t6m_xm29-oicw",
   "name": "Objective Rifle",
-  "plugin": "T6M_XM29-OICW.esp",
-  "id": "000002",
+  "plugin": "IronManGuns.esp",
+  "id": "187002",
   "first": [
    [
-    "T6M_XM29-OICW.esp",
-    "00003E"
+    "IronManGuns.esp",
+    "18703E"
    ]
   ],
   "parts": [
@@ -1694,16 +1694,16 @@
  {
   "key": "others-ebr-14-alphacccamike14",
   "name": "EBR-14",
-  "plugin": "AlphacccaMike14.esp",
-  "id": "000800",
+  "plugin": "IronManGuns.esp",
+  "id": "043800",
   "first": [
    [
-    "AlphacccaMike14.esp",
-    "000861"
+    "IronManGuns.esp",
+    "043861"
    ],
    [
-    "AlphacccaMike14.esp",
-    "0008BD"
+    "IronManGuns.esp",
+    "0438BD"
    ]
   ],
   "parts": [
@@ -1832,12 +1832,12 @@
  {
   "key": "others-ebr-14-alphacccamike14-2",
   "name": "EBR-14",
-  "plugin": "AlphacccaMike14.esp",
-  "id": "000800",
+  "plugin": "IronManGuns.esp",
+  "id": "043800",
   "first": [
    [
-    "AlphacccaMike14.esp",
-    "000861"
+    "IronManGuns.esp",
+    "043861"
    ]
   ],
   "parts": [
@@ -1888,16 +1888,16 @@
  {
   "key": "others-vlk-rogue-mike26",
   "name": "VLK Rogue",
-  "plugin": "Mike26.esp",
-  "id": "000800",
+  "plugin": "IronManGuns.esp",
+  "id": "11D800",
   "first": [
    [
-    "Mike26.esp",
-    "000829"
+    "IronManGuns.esp",
+    "11D829"
    ],
    [
-    "Mike26.esp",
-    "000846"
+    "IronManGuns.esp",
+    "11D846"
    ]
   ],
   "parts": [
@@ -1984,12 +1984,12 @@
  {
   "key": "others-vlk-rogue-mike26-2",
   "name": "VLK Rogue",
-  "plugin": "Mike26.esp",
-  "id": "000800",
+  "plugin": "IronManGuns.esp",
+  "id": "11D800",
   "first": [
    [
-    "Mike26.esp",
-    "000829"
+    "IronManGuns.esp",
+    "11D829"
    ]
   ],
   "parts": [
@@ -2034,16 +2034,16 @@
  {
   "key": "others-famas-giat_famas",
   "name": "FAMAS",
-  "plugin": "GIAT_FAMAS.esp",
-  "id": "000FF1",
+  "plugin": "IronManGuns.esp",
+  "id": "0E5FF1",
   "first": [
    [
-    "GIAT_FAMAS.esp",
-    "000F9D"
+    "IronManGuns.esp",
+    "0E5F9D"
    ],
    [
-    "GIAT_FAMAS.esp",
-    "0000D6"
+    "IronManGuns.esp",
+    "0E50D6"
    ]
   ],
   "parts": [
@@ -2112,12 +2112,12 @@
  {
   "key": "others-famas-giat_famas-2",
   "name": "FAMAS",
-  "plugin": "GIAT_FAMAS.esp",
-  "id": "000FF1",
+  "plugin": "IronManGuns.esp",
+  "id": "0E5FF1",
   "first": [
    [
-    "GIAT_FAMAS.esp",
-    "000F9D"
+    "IronManGuns.esp",
+    "0E5F9D"
    ]
   ],
   "parts": [
@@ -2156,8 +2156,8 @@
  {
   "key": "others-aer15-z1-aer15",
   "name": "AER15 Z1",
-  "plugin": "AER15.esp",
-  "id": "000172",
+  "plugin": "IronManGuns.esp",
+  "id": "041172",
   "first": [],
   "parts": [
    {
@@ -2225,16 +2225,16 @@
  {
   "key": "others-keltec-m43-dakm43",
   "name": "Keltec M43",
-  "plugin": "DakM43.esp",
-  "id": "000004",
+  "plugin": "IronManGuns.esp",
+  "id": "0AD004",
   "first": [
    [
-    "DakM43.esp",
-    "000003"
+    "IronManGuns.esp",
+    "0AD003"
    ],
    [
-    "DakM43.esp",
-    "000042"
+    "IronManGuns.esp",
+    "0AD042"
    ]
   ],
   "parts": [
@@ -2387,8 +2387,8 @@
  {
   "key": "others-ai-ax50-ax50",
   "name": "AI AX50",
-  "plugin": "AX50.esp",
-  "id": "000F99",
+  "plugin": "IronManGuns.esp",
+  "id": "04AF99",
   "first": [],
   "parts": [
    {
@@ -2510,12 +2510,12 @@
  {
   "key": "others-mcmillan-cs5-mcmillancs5",
   "name": "McMillan CS5",
-  "plugin": "McMillanCS5.esp",
-  "id": "000FA8",
+  "plugin": "IronManGuns.esp",
+  "id": "119FA8",
   "first": [
    [
-    "McMillanCS5.esp",
-    "000FA3"
+    "IronManGuns.esp",
+    "119FA3"
    ]
   ],
   "parts": [
@@ -2680,8 +2680,8 @@
  {
   "key": "others-eliminator-l96a1",
   "name": "Eliminator",
-  "plugin": "L96A1.esp",
-  "id": "00006E",
+  "plugin": "IronManGuns.esp",
+  "id": "0FF06E",
   "first": [],
   "parts": [
    {
@@ -2803,8 +2803,8 @@
  {
   "key": "others-barrett-xm109-rytecamr",
   "name": "Barrett XM109",
-  "plugin": "RytecAMR.esp",
-  "id": "000800",
+  "plugin": "IronManGuns.esp",
+  "id": "149800",
   "first": [],
   "parts": [
    {
@@ -2932,16 +2932,16 @@
  {
   "key": "others-remington-700-remington700",
   "name": "Remington 700",
-  "plugin": "Remington700.esp",
-  "id": "000F99",
+  "plugin": "IronManGuns.esp",
+  "id": "144F99",
   "first": [
    [
-    "Remington700.esp",
-    "000FA4"
+    "IronManGuns.esp",
+    "144FA4"
    ],
    [
-    "Remington700.esp",
-    "0000A6"
+    "IronManGuns.esp",
+    "1440A6"
    ]
   ],
   "parts": [
@@ -2974,12 +2974,12 @@
  {
   "key": "others-remington-700-remington700-2",
   "name": "Remington 700",
-  "plugin": "Remington700.esp",
-  "id": "000F99",
+  "plugin": "IronManGuns.esp",
+  "id": "144F99",
   "first": [
    [
-    "Remington700.esp",
-    "00005B"
+    "IronManGuns.esp",
+    "14405B"
    ]
   ],
   "parts": [
@@ -3030,8 +3030,8 @@
  {
   "key": "others-desert-tech-srs-escape-from-boston-srsa2",
   "name": "Desert Tech SRS",
-  "plugin": "Escape from Boston - SRSA2.esp",
-  "id": "000F9A",
+  "plugin": "IronManGuns.esp",
+  "id": "0C7F9A",
   "first": [],
   "parts": [
    {
@@ -3057,12 +3057,12 @@
  {
   "key": "others-m1a-rifle-m1a",
   "name": "M1A Rifle",
-  "plugin": "M1A.esp",
-  "id": "000F9A",
+  "plugin": "IronManGuns.esp",
+  "id": "110F9A",
   "first": [
    [
-    "M1A.esp",
-    "000004"
+    "IronManGuns.esp",
+    "110004"
    ]
   ],
   "parts": [
@@ -3143,12 +3143,12 @@
  {
   "key": "others-tavor-x95-tavorx95",
   "name": "Tavor X95",
-  "plugin": "TavorX95.esp",
-  "id": "000F9C",
+  "plugin": "IronManGuns.esp",
+  "id": "189F9C",
   "first": [
    [
-    "TavorX95.esp",
-    "0000D0"
+    "IronManGuns.esp",
+    "1890D0"
    ]
   ],
   "parts": [
@@ -3289,12 +3289,12 @@
  {
   "key": "others-steyr-aug-a1-aug-a1",
   "name": "Steyr AUG A1",
-  "plugin": "AUG-A1.esp",
-  "id": "000FAD",
+  "plugin": "IronManGuns.esp",
+  "id": "049FAD",
   "first": [
    [
-    "AUG-A1.esp",
-    "000F9A"
+    "IronManGuns.esp",
+    "049F9A"
    ]
   ],
   "parts": [
@@ -3333,12 +3333,12 @@
  {
   "key": "others-fn-scar-sc-escape-from-boston-fn-scar-l",
   "name": "FN SCAR-SC",
-  "plugin": "Escape from Boston - FN SCAR-L.esp",
-  "id": "000166",
+  "plugin": "IronManGuns.esp",
+  "id": "0C1166",
   "first": [
    [
-    "Escape from Boston - FN SCAR-L.esp",
-    "00014A"
+    "IronManGuns.esp",
+    "0C114A"
    ]
   ],
   "parts": [
@@ -3371,12 +3371,12 @@
  {
   "key": "others-fn-fal-dakfal",
   "name": "FN FAL",
-  "plugin": "DakFAL.esp",
-  "id": "000006",
+  "plugin": "IronManGuns.esp",
+  "id": "0A6006",
   "first": [
    [
-    "DakFAL.esp",
-    "000017"
+    "IronManGuns.esp",
+    "0A6017"
    ]
   ],
   "parts": [
@@ -3427,12 +3427,12 @@
  {
   "key": "others-spas-12-combinedarmsnv",
   "name": "SPAS-12",
-  "plugin": "CombinedArmsNV.esp",
-  "id": "01E4B0",
+  "plugin": "IronManGuns.esp",
+  "id": "07B4B0",
   "first": [
    [
-    "CombinedArmsNV.esp",
-    "0B2BF1"
+    "IronManGuns.esp",
+    "085BF1"
    ]
   ],
   "parts": [
@@ -3483,12 +3483,12 @@
  {
   "key": "others-bravo-breacher-m590vv",
   "name": "Bravo Breacher",
-  "plugin": "M590VV.esp",
-  "id": "000021",
+  "plugin": "IronManGuns.esp",
+  "id": "115021",
   "first": [
    [
-    "M590VV.esp",
-    "000813"
+    "IronManGuns.esp",
+    "115813"
    ]
   ],
   "parts": [
@@ -3545,12 +3545,12 @@
  {
   "key": "others-hk-ump-hk_ump",
   "name": "HK UMP",
-  "plugin": "HK_UMP.esp",
-  "id": "000FCE",
+  "plugin": "IronManGuns.esp",
+  "id": "0ECFCE",
   "first": [
    [
-    "HK_UMP.esp",
-    "000FA3"
+    "IronManGuns.esp",
+    "0ECFA3"
    ]
   ],
   "parts": [
@@ -3631,12 +3631,12 @@
  {
   "key": "others-hk-mp5-hk_mp5",
   "name": "HK MP5",
-  "plugin": "HK_MP5.esp",
-  "id": "000F99",
+  "plugin": "IronManGuns.esp",
+  "id": "0EBF99",
   "first": [
    [
-    "HK_MP5.esp",
-    "00082D"
+    "IronManGuns.esp",
+    "0EB82D"
    ]
   ],
   "parts": [

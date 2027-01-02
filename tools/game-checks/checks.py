@@ -16,8 +16,8 @@ ROOM, ROOM_ID = "DebugRange", "09BD2A"
 # Every plugin of ours that the list should have, and the features in them. A missing log means that it didn't load.
 OURS = ("AmmoModifiers", "AmmoSwitch", "BlockedShotIcon", "BulletTime", "ConsoleBridge", "CriticalHits", "DamageThreshold", "DerivedStats",
         "EnemyAwareness", "FieldInventory", "GunNoise", "IronManGameplay", "IronManGunplay", "IronManSound", "IronManUI", "IronManVisuals", "ItemCardInfo", "Magazines", "PowerArmorWeapons", "SelectFire", "WeaponStrength")
-M4, RIFLE_AMMO = ("mwiim4.esp", "000001"), ("Fallout4.esm", "01F278")
-MP5, SMG_AMMO = ("hk_mp5.esp", "000F99"), ("Munitions - An Ammo Expansion.esl", "000FAF")
+M4, RIFLE_AMMO = ("ironmanguns.esp", "00F001"), ("Fallout4.esm", "01F278")
+MP5, SMG_AMMO = ("ironmanguns.esp", "0EBF99"), ("Munitions - An Ammo Expansion.esl", "000FAF")
 
 
 class Wrong(Exception):
@@ -419,8 +419,8 @@ def magazines(game, kit):
 # ---------------------------------------------------------------- damage
 GHOUL, KNIGHT = "000B7E", "000B78"       # in the range, GearTest.esp
 SHOOTER = "Fallout4.esm", "0758AF"      # EncRaider02
-SHOTGUN, SHELLS = ("Remington870.esp", "000015"), ("Fallout4.esm", "01F673")
-G3, BIG_AMMO = ("g3family.esp", "000F99"), ("Fallout4.esm", "01F66B")
+SHOTGUN, SHELLS = ("IronManGuns.esp", "010015"), ("Fallout4.esm", "01F673")
+G3, BIG_AMMO = ("ironmanguns.esp", "0E3F99"), ("Fallout4.esm", "01F66B")
 JUMPSUIT = "Fallout4.esm", "01EED7"      # clothes, no armor
 MEDIUM, HEAVY = ("IronManOutfits.esp", "000944"), ("IronManOutfits.esp", "000826")
 

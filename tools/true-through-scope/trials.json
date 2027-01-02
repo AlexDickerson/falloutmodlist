@@ -80,12 +80,12 @@
  {
   "name": "AK-47, Axial Arms 3x",
   "gun": [
-   "000001",
-   "MW1Akilo47.esp"
+   "126001",
+   "IronManGuns.esp"
   ],
   "part": [
-   "00028F",
-   "MW1Akilo47.esp"
+   "12628F",
+   "IronManGuns.esp"
   ],
   "base": "meshes/weapons/handmade/recievers/dummyreciever.nif",
   "models": [

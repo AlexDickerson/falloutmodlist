@@ -1,15 +1,15 @@
 [
  {
   "type": "OMOD",
-  "plugin": "SVD.esp",
-  "id": "000154",
+  "plugin": "IronManGuns.esp",
+  "id": "17F154",
   "name": "Ruger Razor HD Gen2-E Scope",
   "old": "[Sights] Vortex Razor HD Gen2-E"
  },
  {
   "type": "OMOD",
-  "plugin": "Escape from Boston - Springfield M14.esp",
-  "id": "0001E2",
+  "plugin": "IronManGuns.esp",
+  "id": "0C61E2",
   "name": "Winchester ATACR 1-8x24 F1 Scope (Full Screen)",
   "old": "[Sight] Nightforce ATACR 1-8x24 F1 (Non-STS)"
  },
@@ -29,29 +29,29 @@
  },
  {
   "type": "OMOD",
-  "plugin": "MWIIM4.esp",
-  "id": "00016F",
+  "plugin": "IronManGuns.esp",
+  "id": "00F16F",
   "name": "Slimline Pro Reflex Sight",
   "old": "[Sights] Slimline Pro"
  },
  {
   "type": "OMOD",
-  "plugin": "[COD]SIG-Family.esp",
-  "id": "0000DE",
+  "plugin": "IronManGuns.esp",
+  "id": "03E0DE",
   "name": "Lightweight Suppressor",
   "old": "[Muzzle] Lightweight Suppressor"
  },
  {
   "type": "OMOD",
-  "plugin": "M1A.esp",
-  "id": "00001B",
+  "plugin": "IronManGuns.esp",
+  "id": "11001B",
   "name": "Phantom Suppressor with Cover",
   "old": "[Muzzle] Suppressor Phantom w/ Cover"
  },
  {
   "type": "OMOD",
-  "plugin": "Escape from Boston - Springfield M14.esp",
-  "id": "0000A3",
+  "plugin": "IronManGuns.esp",
+  "id": "0C60A3",
   "name": "Laser Off",
   "old": "[Rail Left] Laser Sight: OFF"
  },
@@ -64,8 +64,8 @@
  },
  {
   "type": "OMOD",
-  "plugin": "AlphacccaMike14.esp",
-  "id": "0008D0",
+  "plugin": "IronManGuns.esp",
+  "id": "0438D0",
   "name": "West-Tek Battle Sight",
   "old": "SZ Battle Optic"
  },
@@ -78,8 +78,8 @@
  },
  {
   "type": "OMOD",
-  "plugin": "CombinedArmsNV.esp",
-  "id": "006CA1",
+  "plugin": "IronManGuns.esp",
+  "id": "066CA1",
   "name": "Iron Sights",
   "old": "Sight - Iron Sights"
  },
@@ -113,15 +113,15 @@
  },
  {
   "type": "OMOD",
-  "plugin": "MWIIstango25.esp",
-  "id": "000994",
+  "plugin": "IronManGuns.esp",
+  "id": "12D994",
   "name": "SP-X 80 6.6x Scope",
   "old": "[Optic] SP-X 80 6.6X"
  },
  {
   "type": "OMOD",
-  "plugin": "CombinedArmsNV.esp",
-  "id": "001EED",
+  "plugin": "IronManGuns.esp",
+  "id": "061EED",
   "name": "Marksman's Stock",
   "old": "Stock - Marksmans Stock"
  },
@@ -134,22 +134,22 @@
  },
  {
   "type": "OMOD",
-  "plugin": "Escape from Boston - Springfield M14.esp",
-  "id": "0000A8",
+  "plugin": "IronManGuns.esp",
+  "id": "0C60A8",
   "name": "Laser On",
   "old": "[Rail Right] Laser Sight: ON"
  },
  {
   "type": "OMOD",
-  "plugin": "[COD]BO6_aeasy.esp",
-  "id": "0000FA",
+  "plugin": "IronManGuns.esp",
+  "id": "0160FA",
   "name": "Ruger 2x Scope",
   "old": "[Sights] Jason Armory 2x"
  },
  {
   "type": "OMOD",
-  "plugin": "Escape from Boston - KAC SR-25.esp",
-  "id": "00012D",
+  "plugin": "IronManGuns.esp",
+  "id": "0C312D",
   "name": "FN Pro Reflex Sight",
   "old": "[Sights] Aimpoint PRO"
  },
@@ -162,15 +162,15 @@
  },
  {
   "type": "OMOD",
-  "plugin": "G3Family.esp",
-  "id": "00007C",
+  "plugin": "IronManGuns.esp",
+  "id": "0E307C",
   "name": "Flashlight",
   "old": "[Rail - Left] Flashlight"
  },
  {
   "type": "OMOD",
-  "plugin": "Escape from Boston - FN SCAR-L.esp",
-  "id": "00031B",
+  "plugin": "IronManGuns.esp",
+  "id": "0C131B",
   "name": "West-Tek G33 FTS Mount",
   "old": "[Magnifier Mount] EOTech G33 FTS"
  },
@@ -183,36 +183,36 @@
  },
  {
   "type": "MISC",
-  "plugin": "CWAR180.esp",
-  "id": "000790",
+  "plugin": "IronManGuns.esp",
+  "id": "08A790",
   "name": "AR-180 Receiver - Semi",
   "old": "Police Carbine Calibrated Receiver"
  },
  {
   "type": "MISC",
-  "plugin": "American180nv.esp",
-  "id": "00019C",
+  "plugin": "IronManGuns.esp",
+  "id": "04619C",
   "name": "American 180 Beretta DBAL-I2 9003 Laser Sight (Left)",
   "old": "Rail [Scope - Left] - Laser - Steiner DBAL-I2 9003 Laser Sight"
  },
  {
   "type": "MISC",
-  "plugin": "CombinedArmsNV.esp",
-  "id": "005F8D",
+  "plugin": "IronManGuns.esp",
+  "id": "065F8D",
   "name": "Colt M1911 Standard Grip",
   "old": "Grip - Standard"
  },
  {
   "type": "MISC",
-  "plugin": "SR2.esp",
-  "id": "00087A",
+  "plugin": "IronManGuns.esp",
+  "id": "17987A",
   "name": "SR-2 Veresk Folded Foregrip",
   "old": "[SR2] Foregrip Folded"
  },
  {
   "type": "MISC",
-  "plugin": "SR2.esp",
-  "id": "00085E",
+  "plugin": "IronManGuns.esp",
+  "id": "17985E",
   "name": "SR-2 Veresk Skeletal Stock",
   "old": "[SR-2] Stock Skeletal"
  },
@@ -225,71 +225,71 @@
  },
  {
   "type": "MISC",
-  "plugin": "CombinedArmsEXPack.esp",
-  "id": "004718",
+  "plugin": "IronManGuns.esp",
+  "id": "05B718",
   "name": "FN P90 Walther PM II 20x Scope",
   "old": "Scope - Schmidt & Bender PMII [12x]"
  },
  {
   "type": "MISC",
-  "plugin": "CombinedArmsNV.esp",
-  "id": "002126",
+  "plugin": "IronManGuns.esp",
+  "id": "062126",
   "name": "HK G36 60-Round 5.56x45mm Magazine",
   "old": "Magazine - 5.56x45mm [60rnd]"
  },
  {
   "type": "MISC",
-  "plugin": "22Pack.esp",
-  "id": "000010",
+  "plugin": "IronManGuns.esp",
+  "id": "013010",
   "name": ".22 Autorevolver Receiver - Select - Full Auto",
   "old": ".22 Autorevolver Powerful Piercing Receiver"
  },
  {
   "type": "MISC",
-  "plugin": "22Pack.esp",
-  "id": "000FEE",
+  "plugin": "IronManGuns.esp",
+  "id": "013FEE",
   "name": "Ruger MK III Standard Receiver",
   "old": ".22 Pistol Powerful Receiver"
  },
  {
   "type": "MISC",
-  "plugin": "CWWeedWacker.esp",
-  "id": "000EFA",
+  "plugin": "IronManGuns.esp",
+  "id": "09EEFA",
   "name": "Weed Wacker Bladed",
   "old": "Weedwacker Bladed Mod"
  },
  {
   "type": "MISC",
-  "plugin": "Dak1887.esp",
-  "id": "00004A",
+  "plugin": "IronManGuns.esp",
+  "id": "0A004A",
   "name": "Winchester Model 1887 Short Scope",
   "old": "Lever Action Shotgun Scope"
  },
  {
   "type": "MISC",
-  "plugin": "CWBurstShotgun.esp",
-  "id": "000C18",
+  "plugin": "IronManGuns.esp",
+  "id": "08DC18",
   "name": "Smith & Wesson AS Medium Scope",
   "old": "Marine Shotgun Medium Scope"
  },
  {
   "type": "MISC",
-  "plugin": "CWBurstShotgun.esp",
-  "id": "000C22",
+  "plugin": "IronManGuns.esp",
+  "id": "08DC22",
   "name": "Smith & Wesson AS Pulse Slug Shells",
   "old": "Marine Shotgun Pulse Slug Shells"
  },
  {
   "type": "MISC",
-  "plugin": "EFBWatchman.esp",
-  "id": "0001FB",
+  "plugin": "IronManGuns.esp",
+  "id": "0BD1FB",
   "name": "OMEN C.O.M.M. Diving Board",
   "old": "[OMEN] Mount - Badger Ordnance C.O.M.M. Diving Board"
  },
  {
   "type": "MISC",
-  "plugin": "Escape from Boston - FN SCAR-L.esp",
-  "id": "0004AE",
+  "plugin": "IronManGuns.esp",
+  "id": "0C14AE",
   "name": "MK16 Izhmash Perst-4 Laser",
   "old": "[MK16] Right Rail - Zenit Perst-4"
  },
@@ -309,29 +309,29 @@
  },
  {
   "type": "MISC",
-  "plugin": "Wattz3000mkII.esp",
-  "id": "0000BB",
+  "plugin": "IronManGuns.esp",
+  "id": "18F0BB",
   "name": "Wattz 3000 Standard Receiver",
   "old": "Wattz 3000 Optimised Overcharged Capacitor"
  },
  {
   "type": "MISC",
-  "plugin": "SVD.esp",
-  "id": "0000F8",
+  "plugin": "IronManGuns.esp",
+  "id": "17F0F8",
   "name": "Izhmash SVD SIG Bravo 4 Scope",
   "old": "[SVD] Handguard Sight - SigSauer Bravo4"
  },
  {
   "type": "MISC",
-  "plugin": "CWToolPack.esp",
-  "id": "000778",
+  "plugin": "IronManGuns.esp",
+  "id": "09B778",
   "name": "Heavy Wrench Heavy Head",
   "old": "Heavy Wrench Heavy Head Mod"
  },
  {
   "type": "MISC",
-  "plugin": "CWMK23.esp",
-  "id": "000F2B",
+  "plugin": "IronManGuns.esp",
+  "id": "092F2B",
   "name": "HK MK 23 Comfort Grip",
   "old": "Spec Ops Pistol Comfort Grip"
  },
@@ -344,8 +344,8 @@
  },
  {
   "type": "MISC",
-  "plugin": "CWRangemaster.esp",
-  "id": "00057E",
+  "plugin": "IronManGuns.esp",
+  "id": "09657E",
   "name": "Colt Rangemaster Combat Scope",
   "old": "Hunting Carbine Combat Sight"
  },
@@ -358,8 +358,8 @@
  },
  {
   "type": "WEAP",
-  "plugin": "SKSType56.esp",
-  "id": "000A35",
+  "plugin": "IronManGuns.esp",
+  "id": "173A35",
   "name": "Norinco Type 56 Carbine",
   "old": "SKS Type 56"
  },
@@ -372,15 +372,15 @@
  },
  {
   "type": "WEAP",
-  "plugin": "Zenit.esp",
-  "id": "00032B",
+  "plugin": "IronManGuns.esp",
+  "id": "19732B",
   "name": "Norinco Type 84",
   "old": "AK-74M"
  },
  {
   "type": "WEAP",
-  "plugin": "Zenit.esp",
-  "id": "00016F",
+  "plugin": "IronManGuns.esp",
+  "id": "19716F",
   "name": "Norinco Type 56-1",
   "old": "AKM"
  }

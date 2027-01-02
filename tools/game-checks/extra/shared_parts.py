@@ -6,7 +6,7 @@ tools/shared-attachments write them.
 
 python check.py --file extra/shared_parts.py ...
 
-SHARED_GUNS="MK18.esp" looks only at guns of that plugin, SHARED_LIST="parts", "furniture", "pistols", "ak" or
+SHARED_GUNS="mk18" looks only at that gun, SHARED_LIST="parts", "furniture", "pistols", "ak" or
 "others" at one of the lists. Attaching goes through the game's own script function, so what the workbench lists isn't covered. Whether a
 part looks right on the gun is for pictures.py."""
 import contextlib
@@ -20,7 +20,7 @@ from session import MENUS
 LISTS = {n: json.loads((Path(__file__).parent / f"shared_{n}.json").read_text(encoding="utf-8")) for n in ("parts", "furniture", "pistols", "ak", "others")}
 ALL = LISTS["parts"]
 only = os.environ.get("SHARED_GUNS")
-GUNS = [g for n, guns in LISTS.items() if os.environ.get("SHARED_LIST") in (None, n) for g in guns if only in (None, g["plugin"])]
+GUNS = [g for n, guns in LISTS.items() if os.environ.get("SHARED_LIST") in (None, n) for g in guns if only in (None, g["key"])]
 OURS = "IronManSharedParts.esp"
 broken = {"on": False}
 
@@ -68,7 +68,7 @@ def another_guns_part(game, kit):
 def which(gun, part):
     if not broken["on"]:
         return part.get("plugin", OURS), part["id"]
-    other = next(g for g in ALL if g["plugin"] != gun["plugin"] and g["plugin"] in ("BO24coslo.esp", "MK18.esp"))
+    other = next(g for g in ALL if g["key"] != gun["key"] and g["key"] in ("bo24coslo", "mk18"))
     return OURS, next(p for p in other["parts"] if p["kind"] == "muzzle")["id"]
 
 

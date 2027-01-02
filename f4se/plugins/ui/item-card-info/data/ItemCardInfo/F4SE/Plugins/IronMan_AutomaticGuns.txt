@@ -1,37 +1,37 @@
 # Guns that can fire automatically with a receiver or another part, so the card always shows their automatic fire rate.
 # Made by tools/attachment-pass/automatic_guns.py. plugin|record|name
-22Pack.esp|0000CD|.22 Autorevolver
-22Pack.esp|000800|TEC-22
-9x39Project.esp|00084E|AS Val
-[COD]BO6_aeasy.esp|000F99|AEK-973
+IronManGuns.esp|0130CD|.22 Autorevolver
+IronManGuns.esp|013800|TEC-22
+IronManGuns.esp|01484E|AS Val
+IronManGuns.esp|016F99|AEK-973
 [COD]BO6_Fresno.esp|00017C|FAMAS Lockdown
 [COD]BO6_Fresno.esp|00018D|FAMAS Arcade
 [COD]BO6_Fresno.esp|000F99|FAMAS
-[COD]SIG-Family.esp|0001F7|Reinforcer
-[COD]SIG-Family.esp|000F99|SIG SG 552
-AAC_HoneyBadger.esp|000FD7|AAC Honey Badger
-AAlpha12.esp|000800|AA-12
-AER15.esp|000172|AER15 Z1
-AER15.esp|000F99|AER15
-Ak5C.esp|0009E4|The Special Snowflake
-Ak5C.esp|0009F6|Blue Bird
-Ak5C.esp|000F99|Ak 5C
+IronManGuns.esp|03E1F7|Reinforcer
+IronManGuns.esp|03EF99|SIG SG 552
+IronManGuns.esp|03FFD7|AAC Honey Badger
+IronManGuns.esp|040800|AA-12
+IronManGuns.esp|041172|AER15 Z1
+IronManGuns.esp|041F99|AER15
+IronManGuns.esp|0429E4|The Special Snowflake
+IronManGuns.esp|0429F6|Blue Bird
+IronManGuns.esp|042F99|Ak 5C
 Aks of the wasteland.esp|000001|Type 56
-AlphacccaMike14.esp|000800|EBR-14
-AM17.esp|000824|AM-17
-AM17.esp|000944|OTs-04 Combat Knife
-American180nv.esp|0001B6|American 180
-American180nv.esp|0001B7|Silenced .22 SMG
-American180nv.esp|000800|American 180
-AQUILA.esp|000F99|LR-34 "Aquila"
-AUG-A1.esp|000FAD|Steyr AUG A1
-BC93.esp|00086F|Borchardt C93
-BC93.esp|000F9B|Borchardt C93
+IronManGuns.esp|043800|EBR-14
+IronManGuns.esp|044824|AM-17
+IronManGuns.esp|044944|OTs-04 Combat Knife
+IronManGuns.esp|0461B6|American 180
+IronManGuns.esp|0461B7|Silenced .22 SMG
+IronManGuns.esp|046800|American 180
+IronManGuns.esp|047F99|LR-34 "Aquila"
+IronManGuns.esp|049FAD|Steyr AUG A1
+IronManGuns.esp|04B86F|Borchardt C93
+IronManGuns.esp|04BF9B|Borchardt C93
 BO24coslo.esp|000953|BETA
 BO24coslo.esp|000F99|Colt 723
-BullpupBozar.esp|000847|Bozar
-BullpupBozar.esp|0008A0|Blast from the Past
-BullpupBozar.esp|0008A7|Azrael
+IronManGuns.esp|052847|Bozar
+IronManGuns.esp|0528A0|Blast from the Past
+IronManGuns.esp|0528A7|Azrael
 CombatRifleAttachment+WeaponryExpansion.esp|00002E|Soviet Submachine Gun
 CombatRifleAttachment+WeaponryExpansion.esp|000064|Paratrooper Rifle
 CombatRifleAttachment+WeaponryExpansion.esp|00008B|Counter Assault Rifle
@@ -41,71 +41,71 @@ CombatRifleAttachment+WeaponryExpansion.esp|00014F|Double Trouble
 CombatRifleAttachment+WeaponryExpansion.esp|000150|Prototype PCR
 CombatRifleAttachment+WeaponryExpansion.esp|000172|Para-Social Rifle
 CombatRifleAttachment+WeaponryExpansion.esp|000F9B|Co-Battle Rifle
-CombinedArmsEXPack.esp|001F1B|Mk 12
-CombinedArmsEXPack.esp|007557|FN P90
-CombinedArmsNV.esp|000FBF|Steyr AUG
-CombinedArmsNV.esp|00704A|AS Val
-CombinedArmsNV.esp|00818C|HK G36
-CombinedArmsNV.esp|0178D6|M249 SAW
-CombinedArmsNV.esp|047465|AKM
-CombinedArmsNV.esp|0474D7|SIG SG 550
+IronManGuns.esp|058F1B|Mk 12
+IronManGuns.esp|05E557|FN P90
+IronManGuns.esp|060FBF|Steyr AUG
+IronManGuns.esp|06704A|AS Val
+IronManGuns.esp|06818C|HK G36
+IronManGuns.esp|0758D6|M249 SAW
+IronManGuns.esp|07D465|AKM
+IronManGuns.esp|07D4D7|SIG SG 550
 CW-NVLMG.esp|000073|M244
 CW-NVLMG.esp|0001B0|The Nomad
 CW-NVLMG.esp|0001B1|Red Maker
 CW127MMSMG.esp|000608|Sandman
 CW127MMSMG.esp|000FA0|SIG Sauer 12.7mm SMG
-CW45MP.esp|0006CE|Fatal Flurry
-CW45MP.esp|000FA8|Enfield MP-45
-CWAR180.esp|000EEC|The Unforgiven
-CWAR180.esp|000FAA|AR-180
-CWCalico.esp|000001|Calico M100
-CWCalico.esp|000E3C|Lone Star
-CWFlamerRifle.esp|0003C9|Cookout
-CWFlamerRifle.esp|000F9E|Handmade Flamer Rifle
+IronManGuns.esp|0886CE|Fatal Flurry
+IronManGuns.esp|088FA8|Enfield MP-45
+IronManGuns.esp|08AEEC|The Unforgiven
+IronManGuns.esp|08AFAA|AR-180
+IronManGuns.esp|08F001|Calico M100
+IronManGuns.esp|08FE3C|Lone Star
+IronManGuns.esp|0903C9|Cookout
+IronManGuns.esp|090F9E|Handmade Flamer Rifle
 CWMP5.esp|000F99|HK MP5
-CWRaffica.esp|000743|Auto-9
-CWRaffica.esp|000F99|Beretta 93R
-CWRCW.esp|00000B|Laser RCW
-CWRCW.esp|000019|Prototype GB-84 "Particle Thrower"
-CWSkorp.esp|000F1C|Bloodlust
-CWSkorp.esp|000F9C|Skorpion vz. 61
+IronManGuns.esp|095743|Auto-9
+IronManGuns.esp|095F99|Beretta 93R
+IronManGuns.esp|09700B|Laser RCW
+IronManGuns.esp|097019|Prototype GB-84 "Particle Thrower"
+IronManGuns.esp|099F1C|Bloodlust
+IronManGuns.esp|099F9C|Skorpion vz. 61
 D50AE.esp|00096B|Prejudice
 DakBAR.esp|00006B|Bootlegger
 DakBAR.esp|00006C|Green Meanie
 DakBAR.esp|00006D|Greased Lightning
 DakBAR.esp|000F9D|M1918 BAR
-DakBorz.esp|000004|Handmade SMG
-DakBorz.esp|000088|Scavver's SMG
-DakBorz.esp|00008A|Pipe Dream
-DakBorz.esp|000094|Tooth and Nail
-DakFAL.esp|000006|FN FAL
-DakFAL.esp|00001A|The Right Arm
-DakFAL.esp|00002B|Anchorage Campaign Rifle
-DakFAL.esp|000031|The Scavenger
+IronManGuns.esp|0A3004|Handmade SMG
+IronManGuns.esp|0A3088|Scavver's SMG
+IronManGuns.esp|0A308A|Pipe Dream
+IronManGuns.esp|0A3094|Tooth and Nail
+IronManGuns.esp|0A6006|FN FAL
+IronManGuns.esp|0A601A|The Right Arm
+IronManGuns.esp|0A602B|Anchorage Campaign Rifle
+IronManGuns.esp|0A6031|The Scavenger
 DakHomemadeVityaz.esp|000002|Handmade Assault SMG
 DakHomemadeVityaz.esp|000035|Whisper
-DakHydeCarbine.esp|00003A|Freedom Fighter
-DakHydeCarbine.esp|000FA2|M1944 Hyde
-DakLindaPistol.esp|000008|Wilkinson Arms Linda
-DakLindaPistol.esp|000028|Civil Unrest
-DakLindaPistol.esp|000035|Marauder Machine Pistol
-DakLindaPistol.esp|000043|Commonwealth Carbine
+IronManGuns.esp|0A903A|Freedom Fighter
+IronManGuns.esp|0A9FA2|M1944 Hyde
+IronManGuns.esp|0AB008|Wilkinson Arms Linda
+IronManGuns.esp|0AB028|Civil Unrest
+IronManGuns.esp|0AB035|Marauder Machine Pistol
+IronManGuns.esp|0AB043|Commonwealth Carbine
 DakLolife.esp|000042|Miscreant's Machine Pistol
-DakM43.esp|000004|Keltec M43
-DakM43.esp|000037|Sentinel
-DakM43.esp|000038|Heatseeker
-DAKMAC.esp|000042|The Daywalker
-DAKMAC.esp|000051|No Mercy
-DAKMAC.esp|000053|Anarchist's Annihilator
-DAKMAC.esp|000800|Ingram MAC-10
-DakRiotShotgun.esp|000085|Scoundrels Scattergun
-DakSCAMP.esp|000003|Colt SCAMP
-DakSCAMP.esp|000022|Vindicator
-DakSCAMP.esp|000023|Spitfire
-DakSpitfire.esp|00002F|Devastator
-DakSwedishK.esp|000006|Carl Gustaf m/45
-DakSwedishK.esp|000091|Jormungandr
-DakSwedishK.esp|000092|The Fire Breather
+IronManGuns.esp|0AD004|Keltec M43
+IronManGuns.esp|0AD037|Sentinel
+IronManGuns.esp|0AD038|Heatseeker
+IronManGuns.esp|0AF042|The Daywalker
+IronManGuns.esp|0AF051|No Mercy
+IronManGuns.esp|0AF053|Anarchist's Annihilator
+IronManGuns.esp|0AF800|Ingram MAC-10
+IronManGuns.esp|0B2085|Scoundrels Scattergun
+IronManGuns.esp|0B5003|Colt SCAMP
+IronManGuns.esp|0B5022|Vindicator
+IronManGuns.esp|0B5023|Spitfire
+IronManGuns.esp|0B602F|Devastator
+IronManGuns.esp|0B9006|Carl Gustaf m/45
+IronManGuns.esp|0B9091|Jormungandr
+IronManGuns.esp|0B9092|The Fire Breather
 DakWin1907.esp|00008C|Trench Cleaner
 DiaDKS.esp|000072|Rifle of Independence
 DLCCoast.esm|00848E|Decoder Beam
@@ -113,23 +113,23 @@ DLCCoast.esm|025FC4|Radium Rifle
 DLCNukaWorld.esm|033B60|Handmade Rifle
 DLCNukaWorld.esm|0496EA|Handmade Rifle
 DLCRobot.esm|003E07|Tesla Rifle
-EM2.esp|000F99|EM-2
-Escape from Boston - FN SCAR-L.esp|000166|FN SCAR-SC
-Escape from Boston - FN SCAR-L.esp|000FD7|FN MK16
-Escape from Boston - G36.esp|000F9E|HK G36
-Escape from Boston - MSBS Grot B.esp|00026D|The Shadow Murlock
-Escape from Boston - MSBS Grot B.esp|000800|MSBS Grot
-F2000.esp|000FF1|FN F2000
-F4CW10mmSMG.esp|000F9A|HK MP9
-F4NVServiceRifleRedux.esp|000800|Colt Model 715
-F4NVServiceRifleRedux.esp|00081E|Colt Model 715-P
-F4NVServiceRifleRedux.esp|000944|Atom's Glory
-F4NVServiceRifleRedux.esp|000974|Lovemaker
-F4NVServiceRifleRedux.esp|0009A4|Handmade Gauss Rifle
-F4NVServiceRifleRedux.esp|0009DC|Survivalist's Rifle
-F4NVServiceRifleRedux.esp|0009E4|All American
-F4NVServiceRifleRedux.esp|0009E5|Patriot
-Factor.esp|00081B|Factor
+IronManGuns.esp|0C0F99|EM-2
+IronManGuns.esp|0C1166|FN SCAR-SC
+IronManGuns.esp|0C1FD7|FN MK16
+IronManGuns.esp|0C2F9E|HK G36
+IronManGuns.esp|0C526D|The Shadow Murlock
+IronManGuns.esp|0C5800|MSBS Grot
+IronManGuns.esp|0C8FF1|FN F2000
+IronManGuns.esp|0C9F9A|HK MP9
+IronManGuns.esp|0CB800|Colt Model 715
+IronManGuns.esp|0CB81E|Colt Model 715-P
+IronManGuns.esp|0CB944|Atom's Glory
+IronManGuns.esp|0CB974|Lovemaker
+IronManGuns.esp|0CB9A4|Handmade Gauss Rifle
+IronManGuns.esp|0CB9DC|Survivalist's Rifle
+IronManGuns.esp|0CB9E4|All American
+IronManGuns.esp|0CB9E5|Patriot
+IronManGuns.esp|0CD81B|Factor
 Fallout4.esm|00463F|Assault Rifle
 Fallout4.esm|004822|10mm
 Fallout4.esm|01F669|Minigun
@@ -146,63 +146,63 @@ Fallout4.esm|0E5881|Flamer
 Fallout4.esm|0FF995|Alien Blaster
 Fallout4.esm|100AE9|Plasma
 Fallout4.esm|15B043|Submachine Gun
-M1928A1.esp|000F99|Colt M1928A1 Thompson
+IronManGuns.esp|103F99|Colt M1928A1 Thompson
 Fallout4.esm|1633CC|Institute
 Fallout4.esm|171B2B|Cryolator
 Fallout4.esm|215CE4|Institute
 Fallout4.esm|22CC13|Laser
 Fallout4.esm|249D38|Laser
 FOLON_Bren.esp|000F99|Bren Mk1
-G11.esp|000860|Ricardos Revenge
-G11.esp|000861|Robot Space Magic
-G11.esp|000862|Jack In the Box
-G11.esp|000863|Kraut Space Magic
-G11.esp|000F99|HK G11
+IronManGuns.esp|0E2860|Ricardos Revenge
+IronManGuns.esp|0E2861|Robot Space Magic
+IronManGuns.esp|0E2862|Jack In the Box
+IronManGuns.esp|0E2863|Kraut Space Magic
+IronManGuns.esp|0E2F99|HK G11
 G36Complex.esp|000F9E|HK G36
-G3Family.esp|0000B7|Salvation
-G3Family.esp|000F99|HK G3
-GHbadger.esp|000F99|Honey Badger
-GIAT_FAMAS.esp|000FF1|FAMAS
-GreaseGunSMG.esp|000F99|M3 Grease Gun
-HK_MP5.esp|000883|HK MP5K
-HK_MP5.esp|000F99|HK MP5
-HK_UMP.esp|000FCE|HK UMP
-Huot.esp|000800|Huot Automatic Rifle
+IronManGuns.esp|0E30B7|Salvation
+IronManGuns.esp|0E3F99|HK G3
+IronManGuns.esp|0E4F99|Honey Badger
+IronManGuns.esp|0E5FF1|FAMAS
+IronManGuns.esp|0E7F99|M3 Grease Gun
+IronManGuns.esp|0EB883|HK MP5K
+IronManGuns.esp|0EBF99|HK MP5
+IronManGuns.esp|0ECFCE|HK UMP
+IronManGuns.esp|0F2800|Huot Automatic Rifle
 InfiltratorSMG.esp|000F9A|CS/LS6
-IW_NV4.esp|000F99|NV4
-Kedr.esp|000811|PP-91 Kedr
+IronManGuns.esp|0F5F99|NV4
+IronManGuns.esp|0F6811|PP-91 Kedr
 Krebs.esp|000FA4|AK-Krebs
 Mac10.esp|000F9B|Ingram MAC-10
-Malyuk.esp|00003B|Vulcan-M "Malyuk"
-Mica-T6M_EMD.esp|0001C3|Electromagnetic Driver
+IronManGuns.esp|11803B|Vulcan-M "Malyuk"
+IronManGuns.esp|11B1C3|Electromagnetic Driver
 Minigun.esp|000F99|MW Minigun
-MK18.esp|000204|Punisher
-MK18.esp|000F9D|Mk 18
-MP7A2.esp|00000B|HK MP7
-MP7A2.esp|000120|HK MP7A2 Nighthunter
-MW1Akilo47.esp|000001|AK-47
-MW1Akilo47.esp|0001B4|Pink Perforator
-MW1Akilo47.esp|0001BA|Golden Dragon
-MW1Akilo47.esp|0001C0|Grizzled
-MW1Akilo47.esp|0001CD|Resonant
-MW1Akilo47.esp|000233|Type 56
-MW1Akilo47.esp|000234|AKM
-MW1Akilo47.esp|000235|AK-74
-MW1Akilo47.esp|000236|AK-103
-MW1Akilo47.esp|0002A0|RPK
-MW1Akilo47.esp|0002A1|[Weapon] AK103 (Dust Cover removed)
+IronManGuns.esp|11E204|Punisher
+IronManGuns.esp|11EF9D|Mk 18
+IronManGuns.esp|12200B|HK MP7
+IronManGuns.esp|122120|HK MP7A2 Nighthunter
+IronManGuns.esp|126001|AK-47
+IronManGuns.esp|1261B4|Pink Perforator
+IronManGuns.esp|1261BA|Golden Dragon
+IronManGuns.esp|1261C0|Grizzled
+IronManGuns.esp|1261CD|Resonant
+IronManGuns.esp|126233|Type 56
+IronManGuns.esp|126234|AKM
+IronManGuns.esp|126235|AK-74
+IronManGuns.esp|126236|AK-103
+IronManGuns.esp|1262A0|RPK
+IronManGuns.esp|1262A1|[Weapon] AK103 (Dust Cover removed)
 MW1Mike4.esp|000001|M4A1
-MWHeavyPack.esp|00085F|MW Minigun
-MWIIIacharlie.esp|000001|ACR
-MWIIM4.esp|000001|M4A1
-MWImgolf34.esp|00092F|BLOWtorch
-MWImgolf34.esp|000937|Buster
-MWImgolf34.esp|000948|Buzzkill
-MWImgolf34.esp|00094D|Gold Star
-MWImgolf34.esp|000952|Cipher
-MWImgolf34.esp|000F99|MG 34
-MWM19.esp|000876|Money Maker
-MWM19.esp|00087A|State Of War
+IronManGuns.esp|12985F|MW Minigun
+IronManGuns.esp|12B001|ACR
+IronManGuns.esp|00F001|M4A1
+IronManGuns.esp|12E92F|BLOWtorch
+IronManGuns.esp|12E937|Buster
+IronManGuns.esp|12E948|Buzzkill
+IronManGuns.esp|12E94D|Gold Star
+IronManGuns.esp|12E952|Cipher
+IronManGuns.esp|12EF99|MG 34
+IronManGuns.esp|12F876|Money Maker
+IronManGuns.esp|12F87A|State Of War
 MWMpapa5.esp|000001|HK MP5
 MWMpapa5.esp|000139|Admiral's Pride
 MWMpapa5.esp|00013D|DUCAT
@@ -211,15 +211,15 @@ MWMpapa5.esp|000147|MOT
 MWMpapa5.esp|000160|Ashen Skies
 MWMpapa5.esp|00016E|BANISHER
 MWMpapa5.esp|000177|ULTIMATUM
-MWPP19.esp|000001|PP-19 Bizon
+IronManGuns.esp|130001|PP-19 Bizon
 MWR_M4A1.esp|000F99|M4A1
-MWvalpha.esp|000001|AS Val
-MWvalpha.esp|0001DD|Malphas
+IronManGuns.esp|132001|AS Val
+IronManGuns.esp|1321DD|Malphas
 N99CPistol.esp|000F99|Colt N99
-PPS43.esp|000929|PPS-43
-PPS43.esp|00095E|PPS-43
-PPSh-41.esp|000800|PPSh-41
-pulsecarbine.esp|000F99|Institute Pulse Carbine
+IronManGuns.esp|13F929|PPS-43
+IronManGuns.esp|13F95E|PPS-43
+IronManGuns.esp|140800|PPSh-41
+IronManGuns.esp|141F99|Institute Pulse Carbine
 RU556.esp|000F99|SR-556
 Schotel22.esp|00083F|[Weapon] TAQ-SC
 Schotel22.esp|000840|Warfighter
@@ -228,62 +228,62 @@ Schotel22.esp|0009CC|[Weapon] TAQ-56
 Schotel22.esp|0009CD|FN SCAR
 Schotel22.esp|0009CE|[Weapon] TAQ-M
 Schotel22.esp|0009E8|[Weapon] TAQ-17
-Sidearms of the Wasteland.esp|000096|Wattz 1500
-Sidearms of the Wasteland.esp|0000A5|Glock 85
-Skb-MinigunsRebirth.esp|000066|CZ53 Personal Minigun
-Skb-MinigunsRebirth.esp|000067|Rheinmetall AG Vindicator
-Skb-MinigunsRebirth.esp|000F99|CZ57 Avenger
-Skb_MachinegunsRebirth.esp|00003A|WestTec AGL-40
-Skb_MachinegunsRebirth.esp|00003B|WH-Mk.19
-Skb_MachinegunsRebirth.esp|000EE2|WH-Mk.22
-Skb_MachinegunsRebirth.esp|000F99|Flack Gun
+IronManGuns.esp|14A096|Wattz 1500
+IronManGuns.esp|14A0A5|Glock 85
+IronManGuns.esp|171066|CZ53 Personal Minigun
+IronManGuns.esp|171067|Rheinmetall AG Vindicator
+IronManGuns.esp|171F99|CZ57 Avenger
+IronManGuns.esp|17203A|WestTec AGL-40
+IronManGuns.esp|17203B|WH-Mk.19
+IronManGuns.esp|172EE2|WH-Mk.22
+IronManGuns.esp|172F99|Flack Gun
 Skb_RiflesRebirth.esp|000068|TNP-45 Submachine Gun
 Skb_RiflesRebirth.esp|000088|IF54
 Skb_RiflesRebirth.esp|0001A2|TD-64
 Skb_RiflesRebirth.esp|000245|LR-72
 Skb_RiflesRebirth.esp|000F99|WH-77
-SMMGSpadey.esp|00003D|Greed Machine
-SMMGSpadey.esp|00005E|Hot Rodder
-SMMGSpadey.esp|00005F|Faded Glory
-SMMGSpadey.esp|000072|Red Flare
-SMMGSpadey.esp|000BAF|Tenderizer
-SMMGSpadey.esp|000BB4|Phalanx
-SMMGSpadey.esp|000F9B|West-Tek B7KOM 
-SpaDia_AMR.esp|000094|Rat Runners Experimental
-SR2.esp|000001|Fluorite
-SR2.esp|000002|Vapor
-SR2.esp|000003|BIOHAZARD
-SR2.esp|000004|Ophthalmoscope
-SR2.esp|000800|SR-2 Veresk
-Sten.esp|000800|Sten Mk II
-SuomiPP.esp|000800|Suomi KP-31
-T6M_LaserCannon.esp|000001|Laser Cannon
-T6M_LaserCannon.esp|0000D8|Arc of the Covenant
-T6M_LaserCannon.esp|0000FF|Red Queen's Gambit
-T6M_LaserCannon.esp|000102|Zoltraak-47
-T6M_LaserCannon.esp|000172|Institute Cannon
-T6M_LaserCannon.esp|000808|Doombringer
-T6M_LaserCannon.esp|000815|Enclave Cannon
+IronManGuns.esp|17503D|Greed Machine
+IronManGuns.esp|17505E|Hot Rodder
+IronManGuns.esp|17505F|Faded Glory
+IronManGuns.esp|175072|Red Flare
+IronManGuns.esp|175BAF|Tenderizer
+IronManGuns.esp|175BB4|Phalanx
+IronManGuns.esp|175F9B|West-Tek B7KOM 
+IronManGuns.esp|176094|Rat Runners Experimental
+IronManGuns.esp|179001|Fluorite
+IronManGuns.esp|179002|Vapor
+IronManGuns.esp|179003|BIOHAZARD
+IronManGuns.esp|179004|Ophthalmoscope
+IronManGuns.esp|179800|SR-2 Veresk
+IronManGuns.esp|17A800|Sten Mk II
+IronManGuns.esp|17E800|Suomi KP-31
+IronManGuns.esp|184001|Laser Cannon
+IronManGuns.esp|1840D8|Arc of the Covenant
+IronManGuns.esp|1840FF|Red Queen's Gambit
+IronManGuns.esp|184102|Zoltraak-47
+IronManGuns.esp|184172|Institute Cannon
+IronManGuns.esp|184808|Doombringer
+IronManGuns.esp|184815|Enclave Cannon
 T6M_SS-MG.esp|000004|Microgun
 T6M_SS-MG.esp|000044|Power Drill
-T6M_XM29-OICW.esp|000002|Objective Rifle
-Tactical ACR.esp|00002C|ACR
-TavorX95.esp|000F9C|Tavor X95
-Wattz3000mkII.esp|00007E|Wattz 3000 mkII Prototype
-Wattz3000mkII.esp|000080|AF-U24
-Wattz3000mkII.esp|0000B9|Frostbite
-Wattz3000mkII.esp|0000BA|Overseer's Best Friend
-Wattz3000mkII.esp|0000BD|ScorchBoy Advance
-Wattz3000mkII.esp|0000E6|Little Devil
-Wattz3000mkII.esp|000F99|Wattz 3000
-WattzLaserGun.esp|000886|Wattz Laser
-WattzLaserGun.esp|000887|Wattz 3000
-WattzLaserGun.esp|000889|Ad Victoriam
-WattzLaserGun.esp|00088A|Liberator
-WattzLaserGun.esp|00088B|WTZ-i06
-WattzLaserGun.esp|00089A|Urban Wattz
-WattzLaserGun.esp|0008B0|Disintegrator
-WattzLaserGun.esp|000F99|Wattz Laser
+IronManGuns.esp|187002|Objective Rifle
+IronManGuns.esp|18802C|ACR
+IronManGuns.esp|189F9C|Tavor X95
+IronManGuns.esp|18F07E|Wattz 3000 mkII Prototype
+IronManGuns.esp|18F080|AF-U24
+IronManGuns.esp|18F0B9|Frostbite
+IronManGuns.esp|18F0BA|Overseer's Best Friend
+IronManGuns.esp|18F0BD|ScorchBoy Advance
+IronManGuns.esp|18F0E6|Little Devil
+IronManGuns.esp|18FF99|Wattz 3000
+IronManGuns.esp|190886|Wattz Laser
+IronManGuns.esp|190887|Wattz 3000
+IronManGuns.esp|190889|Ad Victoriam
+IronManGuns.esp|19088A|Liberator
+IronManGuns.esp|19088B|WTZ-i06
+IronManGuns.esp|19089A|Urban Wattz
+IronManGuns.esp|1908B0|Disintegrator
+IronManGuns.esp|190F99|Wattz Laser
 WZXM4.esp|000001|Colt Commando
 WZXM4.esp|0001FE|M16A2
 WZXM4.esp|00020C|Rattler
@@ -300,11 +300,11 @@ WZXM4.esp|0002A1|White Rabbit
 WZXM4.esp|0002A5|Souvenir
 WZXM4.esp|0002BE|Great Pacific
 WZXM4.esp|0002D9|Mk 18
-YK42B_Reborn.esp|000F99|YK42B
-Zenit.esp|00016F|AKM
-Zenit.esp|000254|AK-12
-Zenit.esp|00032B|AK-74M
-MWAN94.esp|006304|Izhmash AN-94
-[COD]BO6Kent.esp|000F99|Heckler & Koch HK433
-[COD]BO6Gilroy.esp|000F99|IWI Galil ACE 32
-Groza.esp|000FF1|KBP OTs-14 Groza
+IronManGuns.esp|196F99|YK42B
+IronManGuns.esp|19716F|AKM
+IronManGuns.esp|197254|AK-12
+IronManGuns.esp|19732B|AK-74M
+IronManGuns.esp|127304|Izhmash AN-94
+IronManGuns.esp|02DF99|Heckler & Koch HK433
+IronManGuns.esp|018F99|IWI Galil ACE 32
+IronManGuns.esp|002FF1|KBP OTs-14 Groza

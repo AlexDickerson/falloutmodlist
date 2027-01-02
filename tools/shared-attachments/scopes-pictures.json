@@ -3,8 +3,8 @@
   "item": "others-barrett-xm109-rytecamr",
   "subject": "Nightforce NXS 5.5-22x56",
   "gun": [
-   "RytecAMR.esp",
-   "000800"
+   "IronManGuns.esp",
+   "149800"
   ],
   "parts": [
    [
@@ -21,8 +21,8 @@
   "item": "others-barrett-xm109-rytecamr",
   "subject": "Nightforce ATACR 4-16x42",
   "gun": [
-   "RytecAMR.esp",
-   "000800"
+   "IronManGuns.esp",
+   "149800"
   ],
   "parts": [
    [
@@ -39,8 +39,8 @@
   "item": "others-barrett-xm109-rytecamr",
   "subject": "Leupold Mark 4 LR/T",
   "gun": [
-   "RytecAMR.esp",
-   "000800"
+   "IronManGuns.esp",
+   "149800"
   ],
   "parts": [
    [
@@ -57,8 +57,8 @@
   "item": "others-barrett-xm109-rytecamr",
   "subject": "Vortex Razor HD Gen III",
   "gun": [
-   "RytecAMR.esp",
-   "000800"
+   "IronManGuns.esp",
+   "149800"
   ],
   "parts": [
    [
@@ -75,8 +75,8 @@
   "item": "others-barrett-xm109-rytecamr",
   "subject": "Hensoldt FF 4-16x56",
   "gun": [
-   "RytecAMR.esp",
-   "000800"
+   "IronManGuns.esp",
+   "149800"
   ],
   "parts": [
    [
@@ -93,8 +93,8 @@
   "item": "others-eliminator-l96a1",
   "subject": "Nightforce NXS 5.5-22x56",
   "gun": [
-   "L96A1.esp",
-   "00006E"
+   "IronManGuns.esp",
+   "0FF06E"
   ],
   "parts": [
    [
@@ -111,8 +111,8 @@
   "item": "others-eliminator-l96a1",
   "subject": "Nightforce ATACR 4-16x42",
   "gun": [
-   "L96A1.esp",
-   "00006E"
+   "IronManGuns.esp",
+   "0FF06E"
   ],
   "parts": [
    [
@@ -129,8 +129,8 @@
   "item": "others-eliminator-l96a1",
   "subject": "Leupold Mark 4 LR/T",
   "gun": [
-   "L96A1.esp",
-   "00006E"
+   "IronManGuns.esp",
+   "0FF06E"
   ],
   "parts": [
    [
@@ -147,8 +147,8 @@
   "item": "others-eliminator-l96a1",
   "subject": "Vortex Razor HD Gen III",
   "gun": [
-   "L96A1.esp",
-   "00006E"
+   "IronManGuns.esp",
+   "0FF06E"
   ],
   "parts": [
    [
@@ -165,8 +165,8 @@
   "item": "others-eliminator-l96a1",
   "subject": "Hensoldt FF 4-16x56",
   "gun": [
-   "L96A1.esp",
-   "00006E"
+   "IronManGuns.esp",
+   "0FF06E"
   ],
   "parts": [
    [
@@ -183,13 +183,13 @@
   "item": "others-mcmillan-cs5-mcmillancs5",
   "subject": "Nightforce NXS 5.5-22x56",
   "gun": [
-   "McMillanCS5.esp",
-   "000FA8"
+   "IronManGuns.esp",
+   "119FA8"
   ],
   "parts": [
    [
-    "McMillanCS5.esp",
-    "000FA3"
+    "IronManGuns.esp",
+    "119FA3"
    ],
    [
     "IronManSharedOthers.esp",
@@ -205,13 +205,13 @@
   "item": "others-mcmillan-cs5-mcmillancs5",
   "subject": "Nightforce ATACR 4-16x42",
   "gun": [
-   "McMillanCS5.esp",
-   "000FA8"
+   "IronManGuns.esp",
+   "119FA8"
   ],
   "parts": [
    [
-    "McMillanCS5.esp",
-    "000FA3"
+    "IronManGuns.esp",
+    "119FA3"
    ],
    [
     "IronManSharedOthers.esp",
@@ -227,13 +227,13 @@
   "item": "others-mcmillan-cs5-mcmillancs5",
   "subject": "Leupold Mark 4 LR/T",
   "gun": [
-   "McMillanCS5.esp",
-   "000FA8"
+   "IronManGuns.esp",
+   "119FA8"
   ],
   "parts": [
    [
-    "McMillanCS5.esp",
-    "000FA3"
+    "IronManGuns.esp",
+    "119FA3"
    ],
    [
     "IronManSharedOthers.esp",
@@ -249,13 +249,13 @@
   "item": "others-mcmillan-cs5-mcmillancs5",
   "subject": "Vortex Razor HD Gen III",
   "gun": [
-   "McMillanCS5.esp",
-   "000FA8"
+   "IronManGuns.esp",
+   "119FA8"
   ],
   "parts": [
    [
-    "McMillanCS5.esp",
-    "000FA3"
+    "IronManGuns.esp",
+    "119FA3"
    ],
    [
     "IronManSharedOthers.esp",
@@ -271,13 +271,13 @@
   "item": "others-mcmillan-cs5-mcmillancs5",
   "subject": "Hensoldt FF 4-16x56",
   "gun": [
-   "McMillanCS5.esp",
-   "000FA8"
+   "IronManGuns.esp",
+   "119FA8"
   ],
   "parts": [
    [
-    "McMillanCS5.esp",
-    "000FA3"
+    "IronManGuns.esp",
+    "119FA3"
    ],
    [
     "IronManSharedOthers.esp",

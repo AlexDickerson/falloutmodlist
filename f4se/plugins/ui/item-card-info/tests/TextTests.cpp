@@ -93,6 +93,10 @@ int main()
 							 "Full.esp|*|Full Mod|Someone, Someone Else|Someone and others\r\n"
 							 "Light.esl|*|Light Mod|Niero|Niero\n"
 							 "Light.esl|80A|Another Mod|EvTital|EvTital\n"
+							 "Full.esp|17000-17FFF|Merged Mod|First|First\n"
+							 "Full.esp|18000-18FFF|Second Mod|Second|Second\n"
+							 "Full.esp|17005|One Gun|Third|Third\n"
+							 "Full.esp|19FFF-19000|Backwards|Nobody|Nobody\n"
 							 "Missing.esp|*|Missing Mod|Nobody|Nobody\n"
 							 "Broken.esp|xyz|Broken|Nobody|Nobody\n"
 							 "Broken.esp|*|No author\n" };
@@ -107,6 +111,12 @@ int main()
 	expect("plugins found", std::to_string(found), "2");
 	credit(0x1A00080A, "Full Mod/Someone and others");
 	credit(0x1AFFFFFF, "Full Mod/Someone and others");
+	credit(0x1A016FFF, "Full Mod/Someone and others");
+	credit(0x1A017000, "Merged Mod/First");
+	credit(0x1A017FFF, "Merged Mod/First");
+	credit(0x1A017005, "One Gun/Third");
+	credit(0x1A018000, "Second Mod/Second");
+	credit(0x1A019000, "Full Mod/Someone and others");
 	credit(0xFE012801, "Light Mod/Niero");
 	credit(0xFE01280A, "Another Mod/EvTital");
 	credit(0xFE013801, "");  // the next light plugin

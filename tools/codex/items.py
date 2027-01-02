@@ -20,7 +20,7 @@ for path in removal:
         gone = {f"{g['plugin']}|{g['form']}".lower() for g in json.load(f)["removed_guns"]}
     items = [i for i in items if i["kind"] != "gun" or i["k"].lower() not in gone]
 # Guns added to the list after records.json was made
-ADDED = [("remington870.esp|000015", "Remington 870", "12 Gauge Shell", "shotgun"), ("[bfv]m1918bar.esp|000F99", "Browning M1918 BAR", ".30-06 Round", "lmg")]
+ADDED = [("ironmanguns.esp|010015", "Remington 870", "12 Gauge Shell", "shotgun"), ("ironmanguns.esp|015F99", "Browning M1918 BAR", ".30-06 Round", "lmg")]
 have = {i.get("k") for i in items}
 items += [{"k": k, "kind": "gun", "n": n, "round": r, "type": t} for k, n, r, t in ADDED if k not in have]
 known = {i["n"] for i in items if i["kind"] == "ammo"}

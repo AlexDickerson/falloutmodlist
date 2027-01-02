@@ -11,10 +11,10 @@
  {"item": "fix-m16k", "gun": ["WZXM4.esp", "000286"], "subject": "Kobra Red Dot", "parts": [["WZXM4.esp", "0001B2"]], "poses": ["aimed", "side"]},
  {"item": "fix-car15", "gun": ["WZXM4.esp", "000287"], "subject": "Ironsights", "parts": [["WZXM4.esp", "0001AF"]], "poses": ["hip", "aimed", "side"]},
  {"item": "fix-car15", "gun": ["WZXM4.esp", "000287"], "subject": "Kobra Red Dot", "parts": [["WZXM4.esp", "0001B2"]], "poses": ["aimed", "side"]},
- {"item": "fix-m4a1", "subject": "SR-556 Light, VLK Koloss Flash Hider", "gun": ["MWIIM4.esp", "000001"], "parts": [["IronManSharedFurniture.esp", "000BDC"], ["MWIIM4.esp", "00018A"]], "poses": ["hip", "side"]},
- {"item": "fix-m4a1", "subject": "SR-556 Light, Standard muzzle", "gun": ["MWIIM4.esp", "000001"], "parts": [["IronManSharedFurniture.esp", "000BDC"], ["MWIIM4.esp", "000031"]], "poses": ["hip", "side"]},
- {"item": "fix-m4a1", "subject": "Noveske, VLK Koloss Flash Hider", "gun": ["MWIIM4.esp", "000001"], "parts": [["IronManSharedFurniture.esp", "000BD4"], ["MWIIM4.esp", "00018A"]], "poses": ["hip", "side"]},
- {"item": "fix-m4a1", "subject": "Noveske, Standard muzzle", "gun": ["MWIIM4.esp", "000001"], "parts": [["IronManSharedFurniture.esp", "000BD4"], ["MWIIM4.esp", "000031"]], "poses": ["hip", "side"]},
- {"item": "fix-m4a1", "subject": "SAIGRY, VLK Koloss Flash Hider", "gun": ["MWIIM4.esp", "000001"], "parts": [["IronManSharedFurniture.esp", "000BD6"], ["MWIIM4.esp", "00018A"]], "poses": ["hip", "side"]},
- {"item": "fix-m4a1", "subject": "SAIGRY, Standard muzzle", "gun": ["MWIIM4.esp", "000001"], "parts": [["IronManSharedFurniture.esp", "000BD6"], ["MWIIM4.esp", "000031"]], "poses": ["hip", "side"]}
+ {"item": "fix-m4a1", "subject": "SR-556 Light, VLK Koloss Flash Hider", "gun": ["IronManGuns.esp", "00F001"], "parts": [["IronManSharedFurniture.esp", "000BDC"], ["IronManGuns.esp", "00F18A"]], "poses": ["hip", "side"]},
+ {"item": "fix-m4a1", "subject": "SR-556 Light, Standard muzzle", "gun": ["IronManGuns.esp", "00F001"], "parts": [["IronManSharedFurniture.esp", "000BDC"], ["IronManGuns.esp", "00F031"]], "poses": ["hip", "side"]},
+ {"item": "fix-m4a1", "subject": "Noveske, VLK Koloss Flash Hider", "gun": ["IronManGuns.esp", "00F001"], "parts": [["IronManSharedFurniture.esp", "000BD4"], ["IronManGuns.esp", "00F18A"]], "poses": ["hip", "side"]},
+ {"item": "fix-m4a1", "subject": "Noveske, Standard muzzle", "gun": ["IronManGuns.esp", "00F001"], "parts": [["IronManSharedFurniture.esp", "000BD4"], ["IronManGuns.esp", "00F031"]], "poses": ["hip", "side"]},
+ {"item": "fix-m4a1", "subject": "SAIGRY, VLK Koloss Flash Hider", "gun": ["IronManGuns.esp", "00F001"], "parts": [["IronManSharedFurniture.esp", "000BD6"], ["IronManGuns.esp", "00F18A"]], "poses": ["hip", "side"]},
+ {"item": "fix-m4a1", "subject": "SAIGRY, Standard muzzle", "gun": ["IronManGuns.esp", "00F001"], "parts": [["IronManSharedFurniture.esp", "000BD6"], ["IronManGuns.esp", "00F031"]], "poses": ["hip", "side"]}
 ]

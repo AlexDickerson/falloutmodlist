@@ -17,8 +17,8 @@ sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve
 from checks import M4, Wrong, check, m4, wrong_item        # noqa: E402
 from session import CantTell        # noqa: E402
 
-GAUSS = "f4nvservicerifleredux.esp", "0009A4"
-WINCHESTER = "[COD]BO6Erie.esp", "000001"
+GAUSS = "ironmanguns.esp", "0CB9A4"
+WINCHESTER = "IronManGuns.esp", "017001"
 TIMES = 5
 fault = {"on": False}
 

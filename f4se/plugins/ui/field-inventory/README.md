@@ -104,7 +104,7 @@ You can use two primaries, a sidearm, a small melee weapon and a throwable. Ever
 - **Favorites:** the key of a favorite that is already on takes it off. This replaces ToggleEquip, which has to be off.
 - **Weapon keys:** in the game, **1** draws the sidearm, **2** and **3** the primaries and **4** the melee weapon. The same key again puts it away, except during a reload. MCM changes them. A favorite on one of these keys gives way; the other favorites work as before. With `bLimit=0` there are no slots, so all keys go to the favorites again.
 - **In combat** the slots are locked. Weapons in them can be drawn and put away, others can't be used.
-- **Sidearms** are flagged one by one, with the keyword `IronMan_Sidearm` (000900 in `WeaponBalance.esp`). While that record is missing, `F4SE/Plugins/FieldInventory_Sidearms.txt` is used instead. A full-auto receiver or a rifle stock turns a sidearm into a primary.
+- **Sidearms** are flagged one by one, with the keyword `IronMan_Sidearm` (011900 in `IronManGuns.esp`). While that record is missing, `F4SE/Plugins/FieldInventory_Sidearms.txt` is used instead. A full-auto receiver or a rifle stock turns a sidearm into a primary.
 - **Every other gun and two-handed melee weapon** is a primary.
 - A slot remembers the gun and its attachments. Changing the gun at a workbench empties its slot, and the changed gun takes it again when you equip it.
 - A refused equip leaves the slots unchanged. The panel replaces a weapon only after the game accepts the new one. Other menus fill free slots when the weapon is equipped. The slots are saved with the game. Only the player is limited.

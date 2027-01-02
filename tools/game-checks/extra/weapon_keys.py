@@ -8,7 +8,7 @@ from checks import M4, MP5, Wrong, check
 from session import CantTell
 
 # The M9: a 10mm can get an automatic receiver, and then it is a primary.
-PISTOL, KNIFE = ("combinedarmsnv.esp", "00A94A"), ("Fallout4.esm", "0913CA")
+PISTOL, KNIFE = ("ironmanguns.esp", "06A94A"), ("Fallout4.esm", "0913CA")
 SLOTS = {1: ("sidearm", PISTOL), 2: ("first primary", M4), 3: ("second primary", MP5), 4: ("melee weapon", KNIFE)}
 mixed_up = {"on": False}
 

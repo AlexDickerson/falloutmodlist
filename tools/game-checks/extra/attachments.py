@@ -22,16 +22,16 @@ else:
     LOOK_AT = GUNS[PART - 1::PARTS]
 SEMI, AUTO = "Semi-auto", "Full auto"       # as Select Fire logs them
 AUTOMATIC = {"semi": False, "autoonly": True}       # receivers that leave no choice
-MP5 = "hk_mp5.esp", "000F99"
-UMP = "hk_ump.esp", "000FCE"
-M4A1 = "mwiim4.esp", "000001"
-G3 = "g3family.esp", "000F99"
-AUG = "aug-a1.esp", "000FAD"
-B93R = "cwraffica.esp", "000F99"
+MP5 = "ironmanguns.esp", "0EBF99"
+UMP = "ironmanguns.esp", "0ECFCE"
+M4A1 = "ironmanguns.esp", "00F001"
+G3 = "ironmanguns.esp", "0E3F99"
+AUG = "ironmanguns.esp", "049FAD"
+B93R = "ironmanguns.esp", "095F99"
 # Uniques are not in attachments.json.
 AUTO9 = dict(name="Auto-9", plugin="cwraffica.esp", id="000743", modes=["burst", "semi"], rounds=3,
              receivers=[dict(mode="burst", plugin="cwraffica.esp", id="000EE2")])
-FAMAS = "giat_famas.esp", "000FF1"
+FAMAS = "ironmanguns.esp", "0E5FF1"
 FELIN = {"stock semi": "000001", "semi": "000028", "full auto and burst": "000004"}
 # Barrels and capacitors make these automatic, and some copies come with one.
 BY_OTHER_PARTS = {"mica-t6m_emd.esp": ["0001C3"], "t6m_lasercannon.esp": ["000172"], "fallout4.esm": ["0FF995"], "dlcrobot.esm": ["003E07"]}
@@ -315,8 +315,8 @@ SMALL = {
     "musket-sniper-barrel": (("fallout4.esm", "01DACF"), [("attachpack.esp", "0FC851")], None),
     "musket-sniper-barrel-bracket": (("fallout4.esm", "01DACF"), [("attachpack.esp", "0FC852")], None),
     "plasma-launcher-barrel": (("fallout4.esm", "100AE9"), [("attachpack.esp", "09A46E")], None),
-    "eg7p-blue-shotgun": (("eg7.esp", "000915"), [("eg7.esp", "000877"), ("eg7.esp", "000883")], 40),
-    "eg7p-blue-sniper": (("eg7.esp", "000915"), [("eg7.esp", "000877"), ("eg7.esp", "000888")], 20),
+    "eg7p-blue-shotgun": (("ironmanguns.esp", "0BE915"), [("ironmanguns.esp", "0BE877"), ("ironmanguns.esp", "0BE883")], 40),
+    "eg7p-blue-sniper": (("ironmanguns.esp", "0BE915"), [("ironmanguns.esp", "0BE877"), ("ironmanguns.esp", "0BE888")], 20),
 }
 CRANKS = {2: "02C0D3", 3: "04455F", 4: "044560", 5: "0A0667", 6: "0A0668"}       # the Laser Musket's capacitors
 for n, capacitor in CRANKS.items():
@@ -364,7 +364,7 @@ def other_sizes(game, kit):
 def fresh(game, kit):
     """New copies come with random parts. Some had room for 65516 rounds."""
     low, high = FRESH
-    rooms = [take(game, gun_of("eg7.esp", "000915"))[1]["capacity"] for _ in range(12)]
+    rooms = [take(game, gun_of("ironmanguns.esp", "0BE915"))[1]["capacity"] for _ in range(12)]
     if not all(low <= r <= high for r in rooms):
         raise Wrong(f"12 new EG-7Ps have room for {rooms}, but it should be {low} to {high}.")
     return f"12 new EG-7Ps have room for {rooms}."

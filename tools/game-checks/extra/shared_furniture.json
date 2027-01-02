@@ -2,12 +2,12 @@
  {
   "key": "furniture-mwiim4",
   "name": "M4A1",
-  "plugin": "MWIIM4.esp",
-  "id": "000001",
+  "plugin": "IronManGuns.esp",
+  "id": "00F001",
   "first": [
    [
-    "MWIIM4.esp",
-    "00000A"
+    "IronManGuns.esp",
+    "00F00A"
    ]
   ],
   "parts": [
@@ -256,12 +256,12 @@
  {
   "key": "furniture-mwiistango25",
   "name": "SR-25",
-  "plugin": "MWIIstango25.esp",
-  "id": "000F99",
+  "plugin": "IronManGuns.esp",
+  "id": "12DF99",
   "first": [
    [
-    "MWIIstango25.esp",
-    "00082E"
+    "IronManGuns.esp",
+    "12D82E"
    ]
   ],
   "parts": [
@@ -510,12 +510,12 @@
  {
   "key": "furniture-aac_honeybadger",
   "name": "AAC Honey Badger",
-  "plugin": "AAC_HoneyBadger.esp",
-  "id": "000FD7",
+  "plugin": "IronManGuns.esp",
+  "id": "03FFD7",
   "first": [
    [
-    "AAC_HoneyBadger.esp",
-    "0000A5"
+    "IronManGuns.esp",
+    "03F0A5"
    ]
   ],
   "parts": [
@@ -746,12 +746,12 @@
  {
   "key": "furniture-mwiiiacharlie",
   "name": "ACR",
-  "plugin": "MWIIIacharlie.esp",
-  "id": "000001",
+  "plugin": "IronManGuns.esp",
+  "id": "12B001",
   "first": [
    [
-    "MWIIIacharlie.esp",
-    "00000A"
+    "IronManGuns.esp",
+    "12B00A"
    ]
   ],
   "parts": [

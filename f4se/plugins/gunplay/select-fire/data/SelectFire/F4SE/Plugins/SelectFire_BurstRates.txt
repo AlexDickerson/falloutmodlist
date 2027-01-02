@@ -1,12 +1,12 @@
 # Guns whose bursts are faster or slower than their full auto: plugin|record|how many times as fast.
 # Read when the game starts. Each form of a gun needs its own line.
 # HK G11: 4.67 times its 450 rounds a minute is about 2,100.
-g11.esp|000F99|4.67
-g11.esp|000860|4.67
-g11.esp|000861|4.67
-g11.esp|000862|4.67
-g11.esp|000863|4.67
+IronManGuns.esp|0E2F99|4.67
+IronManGuns.esp|0E2860|4.67
+IronManGuns.esp|0E2861|4.67
+IronManGuns.esp|0E2862|4.67
+IronManGuns.esp|0E2863|4.67
 # AEK-973: 2.46 times its 610 rounds a minute is about 1,500.
-[cod]bo6_aeasy.esp|000F99|2.46
+IronManGuns.esp|016F99|2.46
 # AN-94: its two round burst is the real gun's, about 1800 a minute against 600 in full auto.
-MWAN94.esp|006304|3
+IronManGuns.esp|127304|3

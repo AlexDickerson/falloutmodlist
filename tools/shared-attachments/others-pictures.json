@@ -3,13 +3,13 @@
   "item": "others-reinforcer-cod-sig-family",
   "subject": "Aimpoint T-1 M2, Surefire SOCOM-556 RC2, Magpul RVG",
   "gun": [
-   "[COD]SIG-Family.esp",
-   "0001F7"
+   "IronManGuns.esp",
+   "03E1F7"
   ],
   "parts": [
    [
-    "[COD]SIG-Family.esp",
-    "00022A"
+    "IronManGuns.esp",
+    "03E22A"
    ],
    [
     "IronManSharedOthers.esp",
@@ -34,13 +34,13 @@
   "item": "others-reinforcer-cod-sig-family",
   "subject": "ELCAN SpecterDR, Fortis RED MOD 2, Fortis SHIFT Short Grip",
   "gun": [
-   "[COD]SIG-Family.esp",
-   "0001F7"
+   "IronManGuns.esp",
+   "03E1F7"
   ],
   "parts": [
    [
-    "[COD]SIG-Family.esp",
-    "00022A"
+    "IronManGuns.esp",
+    "03E22A"
    ],
    [
     "IronManSharedOthers.esp",
@@ -64,17 +64,17 @@
   "item": "others-aa-12-aalpha12",
   "subject": "Aimpoint T-1 M2, FTAC Tridentcore",
   "gun": [
-   "AAlpha12.esp",
-   "000800"
+   "IronManGuns.esp",
+   "040800"
   ],
   "parts": [
    [
-    "AAlpha12.esp",
-    "000885"
+    "IronManGuns.esp",
+    "040885"
    ],
    [
-    "AAlpha12.esp",
-    "00088D"
+    "IronManGuns.esp",
+    "04088D"
    ],
    [
     "IronManSharedOthers.esp",
@@ -95,17 +95,17 @@
   "item": "others-aa-12-aalpha12",
   "subject": "ELCAN SpecterDR, OVL-70 Comp",
   "gun": [
-   "AAlpha12.esp",
-   "000800"
+   "IronManGuns.esp",
+   "040800"
   ],
   "parts": [
    [
-    "AAlpha12.esp",
-    "000885"
+    "IronManGuns.esp",
+    "040885"
    ],
    [
-    "AAlpha12.esp",
-    "00088D"
+    "IronManGuns.esp",
+    "04088D"
    ],
    [
     "IronManSharedOthers.esp",
@@ -125,17 +125,17 @@
   "item": "others-bozar-bullpupbozar",
   "subject": "Aimpoint T-1 M2, Surefire SOCOM-556 RC2",
   "gun": [
-   "BullpupBozar.esp",
-   "000847"
+   "IronManGuns.esp",
+   "052847"
   ],
   "parts": [
    [
-    "BullpupBozar.esp",
-    "000803"
+    "IronManGuns.esp",
+    "052803"
    ],
    [
-    "BullpupBozar.esp",
-    "00081A"
+    "IronManGuns.esp",
+    "05281A"
    ],
    [
     "IronManSharedOthers.esp",
@@ -156,17 +156,17 @@
   "item": "others-bozar-bullpupbozar",
   "subject": "SIG BRAVO4 4x30mm, Fortis RED MOD 2",
   "gun": [
-   "BullpupBozar.esp",
-   "000847"
+   "IronManGuns.esp",
+   "052847"
   ],
   "parts": [
    [
-    "BullpupBozar.esp",
-    "000803"
+    "IronManGuns.esp",
+    "052803"
    ],
    [
-    "BullpupBozar.esp",
-    "00081A"
+    "IronManGuns.esp",
+    "05281A"
    ],
    [
     "IronManSharedOthers.esp",
@@ -186,13 +186,13 @@
   "item": "others-m249-saw-combinedarmsnv",
   "subject": "Leupold DeltaPoint, Surefire SOCOM-556 RC2",
   "gun": [
-   "CombinedArmsNV.esp",
-   "0178D6"
+   "IronManGuns.esp",
+   "0758D6"
   ],
   "parts": [
    [
-    "CombinedArmsNV.esp",
-    "018076"
+    "IronManGuns.esp",
+    "076076"
    ],
    [
     "IronManSharedOthers.esp",
@@ -213,13 +213,13 @@
   "item": "others-m249-saw-combinedarmsnv",
   "subject": "Trijicon ACOG, Fortis RED MOD 2",
   "gun": [
-   "CombinedArmsNV.esp",
-   "0178D6"
+   "IronManGuns.esp",
+   "0758D6"
   ],
   "parts": [
    [
-    "CombinedArmsNV.esp",
-    "018076"
+    "IronManGuns.esp",
+    "076076"
    ],
    [
     "IronManSharedOthers.esp",
@@ -239,13 +239,13 @@
   "item": "others-fn-p90-combinedarmsexpack",
   "subject": "Leupold DeltaPoint",
   "gun": [
-   "CombinedArmsEXPack.esp",
-   "007557"
+   "IronManGuns.esp",
+   "05E557"
   ],
   "parts": [
    [
-    "CombinedArmsEXPack.esp",
-    "007555"
+    "IronManGuns.esp",
+    "05E555"
    ],
    [
     "IronManSharedOthers.esp",
@@ -262,13 +262,13 @@
   "item": "others-fn-p90-combinedarmsexpack",
   "subject": "Trijicon ACOG",
   "gun": [
-   "CombinedArmsEXPack.esp",
-   "007557"
+   "IronManGuns.esp",
+   "05E557"
   ],
   "parts": [
    [
-    "CombinedArmsEXPack.esp",
-    "007555"
+    "IronManGuns.esp",
+    "05E555"
    ],
    [
     "IronManSharedOthers.esp",
@@ -284,8 +284,8 @@
   "item": "others-sv-98-combinedarmsnv",
   "subject": "Leupold DeltaPoint",
   "gun": [
-   "CombinedArmsNV.esp",
-   "04760D"
+   "IronManGuns.esp",
+   "07D60D"
   ],
   "parts": [
    [
@@ -303,8 +303,8 @@
   "item": "others-sv-98-combinedarmsnv",
   "subject": "Hensoldt FF 4-16x56",
   "gun": [
-   "CombinedArmsNV.esp",
-   "04760D"
+   "IronManGuns.esp",
+   "07D60D"
   ],
   "parts": [
    [
@@ -321,8 +321,8 @@
   "item": "others-factor-factor",
   "subject": "Aimpoint T-1 M2",
   "gun": [
-   "Factor.esp",
-   "00081B"
+   "IronManGuns.esp",
+   "0CD81B"
   ],
   "parts": [
    [
@@ -340,8 +340,8 @@
   "item": "others-factor-factor",
   "subject": "SIG BRAVO4 4x30mm",
   "gun": [
-   "Factor.esp",
-   "00081B"
+   "IronManGuns.esp",
+   "0CD81B"
   ],
   "parts": [
    [
@@ -358,8 +358,8 @@
   "item": "others-nv4-iw_nv4",
   "subject": "Aimpoint T-1 M2",
   "gun": [
-   "IW_NV4.esp",
-   "000F99"
+   "IronManGuns.esp",
+   "0F5F99"
   ],
   "parts": [
    [
@@ -377,8 +377,8 @@
   "item": "others-nv4-iw_nv4",
   "subject": "ELCAN SpecterDR",
   "gun": [
-   "IW_NV4.esp",
-   "000F99"
+   "IronManGuns.esp",
+   "0F5F99"
   ],
   "parts": [
    [
@@ -395,13 +395,13 @@
   "item": "others-fostech-origin-12-forigin12",
   "subject": "Leupold DeltaPoint, FTAC Tridentcore",
   "gun": [
-   "FOrigin12.esp",
-   "000F9F"
+   "IronManGuns.esp",
+   "0E1F9F"
   ],
   "parts": [
    [
-    "FOrigin12.esp",
-    "000FA2"
+    "IronManGuns.esp",
+    "0E1FA2"
    ],
    [
     "IronManSharedOthers.esp",
@@ -422,13 +422,13 @@
   "item": "others-fostech-origin-12-forigin12",
   "subject": "ELCAN SpecterDR, SA MX-50",
   "gun": [
-   "FOrigin12.esp",
-   "000F9F"
+   "IronManGuns.esp",
+   "0E1F9F"
   ],
   "parts": [
    [
-    "FOrigin12.esp",
-    "000FA2"
+    "IronManGuns.esp",
+    "0E1FA2"
    ],
    [
     "IronManSharedOthers.esp",
@@ -448,17 +448,17 @@
   "item": "others-salvation-g3family",
   "subject": "Leupold DeltaPoint, SilencerCo Hybrid 46",
   "gun": [
-   "G3Family.esp",
-   "0000B7"
+   "IronManGuns.esp",
+   "0E30B7"
   ],
   "parts": [
    [
-    "G3Family.esp",
-    "00004B"
+    "IronManGuns.esp",
+    "0E304B"
    ],
    [
-    "G3Family.esp",
-    "000FC9"
+    "IronManGuns.esp",
+    "0E3FC9"
    ],
    [
     "IronManSharedOthers.esp",
@@ -479,17 +479,17 @@
   "item": "others-salvation-g3family",
   "subject": "Hensoldt FF 4-16x56, DD Soundguard SG-30",
   "gun": [
-   "G3Family.esp",
-   "0000B7"
+   "IronManGuns.esp",
+   "0E30B7"
   ],
   "parts": [
    [
-    "G3Family.esp",
-    "00004B"
+    "IronManGuns.esp",
+    "0E304B"
    ],
    [
-    "G3Family.esp",
-    "000FC9"
+    "IronManGuns.esp",
+    "0E3FC9"
    ],
    [
     "IronManSharedOthers.esp",
@@ -509,13 +509,13 @@
   "item": "others-honey-badger-ghbadger",
   "subject": "Aimpoint T-1 M2",
   "gun": [
-   "GHbadger.esp",
-   "000F99"
+   "IronManGuns.esp",
+   "0E4F99"
   ],
   "parts": [
    [
-    "GHbadger.esp",
-    "00009A"
+    "IronManGuns.esp",
+    "0E409A"
    ],
    [
     "IronManSharedOthers.esp",
@@ -532,13 +532,13 @@
   "item": "others-honey-badger-ghbadger",
   "subject": "ELCAN SpecterDR",
   "gun": [
-   "GHbadger.esp",
-   "000F99"
+   "IronManGuns.esp",
+   "0E4F99"
   ],
   "parts": [
    [
-    "GHbadger.esp",
-    "00009A"
+    "IronManGuns.esp",
+    "0E409A"
    ],
    [
     "IronManSharedOthers.esp",
@@ -554,8 +554,8 @@
   "item": "others-kv-broadside-kvbroadside",
   "subject": "Aimpoint T-1 M2",
   "gun": [
-   "KVBroadside.esp",
-   "000800"
+   "IronManGuns.esp",
+   "0F9800"
   ],
   "parts": [
    [
@@ -573,8 +573,8 @@
   "item": "others-kv-broadside-kvbroadside",
   "subject": "ELCAN SpecterDR",
   "gun": [
-   "KVBroadside.esp",
-   "000800"
+   "IronManGuns.esp",
+   "0F9800"
   ],
   "parts": [
    [
@@ -591,17 +591,17 @@
   "item": "others-vulcan-m-malyuk-malyuk",
   "subject": "Aimpoint T-1 M2, Surefire SOCOM-556 RC2",
   "gun": [
-   "Malyuk.esp",
-   "00003B"
+   "IronManGuns.esp",
+   "11803B"
   ],
   "parts": [
    [
-    "Malyuk.esp",
-    "000F9E"
+    "IronManGuns.esp",
+    "118F9E"
    ],
    [
-    "Malyuk.esp",
-    "000FAA"
+    "IronManGuns.esp",
+    "118FAA"
    ],
    [
     "IronManSharedOthers.esp",
@@ -622,17 +622,17 @@
   "item": "others-vulcan-m-malyuk-malyuk",
   "subject": "Leupold HAMR 4x32mm, Thunder Beast Arms Ultra 5",
   "gun": [
-   "Malyuk.esp",
-   "00003B"
+   "IronManGuns.esp",
+   "11803B"
   ],
   "parts": [
    [
-    "Malyuk.esp",
-    "000F9E"
+    "IronManGuns.esp",
+    "118F9E"
    ],
    [
-    "Malyuk.esp",
-    "000FAA"
+    "IronManGuns.esp",
+    "118FAA"
    ],
    [
     "IronManSharedOthers.esp",
@@ -652,13 +652,13 @@
   "item": "others-objective-rifle-t6m_xm29-oicw",
   "subject": "Aimpoint T-1 M2, Surefire SOCOM-556 RC2",
   "gun": [
-   "T6M_XM29-OICW.esp",
-   "000002"
+   "IronManGuns.esp",
+   "187002"
   ],
   "parts": [
    [
-    "T6M_XM29-OICW.esp",
-    "00003E"
+    "IronManGuns.esp",
+    "18703E"
    ],
    [
     "IronManSharedOthers.esp",
@@ -679,13 +679,13 @@
   "item": "others-objective-rifle-t6m_xm29-oicw",
   "subject": "ELCAN SpecterDR, Fortis RED MOD 2",
   "gun": [
-   "T6M_XM29-OICW.esp",
-   "000002"
+   "IronManGuns.esp",
+   "187002"
   ],
   "parts": [
    [
-    "T6M_XM29-OICW.esp",
-    "00003E"
+    "IronManGuns.esp",
+    "18703E"
    ],
    [
     "IronManSharedOthers.esp",
@@ -705,17 +705,17 @@
   "item": "others-ebr-14-alphacccamike14",
   "subject": "Aimpoint T-1 M2",
   "gun": [
-   "AlphacccaMike14.esp",
-   "000800"
+   "IronManGuns.esp",
+   "043800"
   ],
   "parts": [
    [
-    "AlphacccaMike14.esp",
-    "000861"
+    "IronManGuns.esp",
+    "043861"
    ],
    [
-    "AlphacccaMike14.esp",
-    "0008BD"
+    "IronManGuns.esp",
+    "0438BD"
    ],
    [
     "IronManSharedOthers.esp",
@@ -732,17 +732,17 @@
   "item": "others-ebr-14-alphacccamike14",
   "subject": "Hensoldt FF 4-16x56",
   "gun": [
-   "AlphacccaMike14.esp",
-   "000800"
+   "IronManGuns.esp",
+   "043800"
   ],
   "parts": [
    [
-    "AlphacccaMike14.esp",
-    "000861"
+    "IronManGuns.esp",
+    "043861"
    ],
    [
-    "AlphacccaMike14.esp",
-    "0008BD"
+    "IronManGuns.esp",
+    "0438BD"
    ],
    [
     "IronManSharedOthers.esp",
@@ -758,13 +758,13 @@
   "item": "others-ebr-14-alphacccamike14-2",
   "subject": "SilencerCo Hybrid 46",
   "gun": [
-   "AlphacccaMike14.esp",
-   "000800"
+   "IronManGuns.esp",
+   "043800"
   ],
   "parts": [
    [
-    "AlphacccaMike14.esp",
-    "000861"
+    "IronManGuns.esp",
+    "043861"
    ],
    [
     "IronManSharedOthers.esp",
@@ -780,17 +780,17 @@
   "item": "others-vlk-rogue-mike26",
   "subject": "Aimpoint T-1 M2",
   "gun": [
-   "Mike26.esp",
-   "000800"
+   "IronManGuns.esp",
+   "11D800"
   ],
   "parts": [
    [
-    "Mike26.esp",
-    "000829"
+    "IronManGuns.esp",
+    "11D829"
    ],
    [
-    "Mike26.esp",
-    "000846"
+    "IronManGuns.esp",
+    "11D846"
    ],
    [
     "IronManSharedOthers.esp",
@@ -807,17 +807,17 @@
   "item": "others-vlk-rogue-mike26",
   "subject": "ELCAN SpecterDR",
   "gun": [
-   "Mike26.esp",
-   "000800"
+   "IronManGuns.esp",
+   "11D800"
   ],
   "parts": [
    [
-    "Mike26.esp",
-    "000829"
+    "IronManGuns.esp",
+    "11D829"
    ],
    [
-    "Mike26.esp",
-    "000846"
+    "IronManGuns.esp",
+    "11D846"
    ],
    [
     "IronManSharedOthers.esp",
@@ -833,13 +833,13 @@
   "item": "others-vlk-rogue-mike26-2",
   "subject": "FTAC Tridentcore",
   "gun": [
-   "Mike26.esp",
-   "000800"
+   "IronManGuns.esp",
+   "11D800"
   ],
   "parts": [
    [
-    "Mike26.esp",
-    "000829"
+    "IronManGuns.esp",
+    "11D829"
    ],
    [
     "IronManSharedOthers.esp",
@@ -855,17 +855,17 @@
   "item": "others-famas-giat_famas",
   "subject": "Trijicon MRO",
   "gun": [
-   "GIAT_FAMAS.esp",
-   "000FF1"
+   "IronManGuns.esp",
+   "0E5FF1"
   ],
   "parts": [
    [
-    "GIAT_FAMAS.esp",
-    "000F9D"
+    "IronManGuns.esp",
+    "0E5F9D"
    ],
    [
-    "GIAT_FAMAS.esp",
-    "0000D6"
+    "IronManGuns.esp",
+    "0E50D6"
    ],
    [
     "IronManSharedOthers.esp",
@@ -882,17 +882,17 @@
   "item": "others-famas-giat_famas",
   "subject": "Trijicon ACOG",
   "gun": [
-   "GIAT_FAMAS.esp",
-   "000FF1"
+   "IronManGuns.esp",
+   "0E5FF1"
   ],
   "parts": [
    [
-    "GIAT_FAMAS.esp",
-    "000F9D"
+    "IronManGuns.esp",
+    "0E5F9D"
    ],
    [
-    "GIAT_FAMAS.esp",
-    "0000D6"
+    "IronManGuns.esp",
+    "0E50D6"
    ],
    [
     "IronManSharedOthers.esp",
@@ -908,13 +908,13 @@
   "item": "others-famas-giat_famas-2",
   "subject": "Surefire SOCOM-556 RC2",
   "gun": [
-   "GIAT_FAMAS.esp",
-   "000FF1"
+   "IronManGuns.esp",
+   "0E5FF1"
   ],
   "parts": [
    [
-    "GIAT_FAMAS.esp",
-    "000F9D"
+    "IronManGuns.esp",
+    "0E5F9D"
    ],
    [
     "IronManSharedOthers.esp",
@@ -930,8 +930,8 @@
   "item": "others-aer15-z1-aer15",
   "subject": "Leupold DeltaPoint",
   "gun": [
-   "AER15.esp",
-   "000172"
+   "IronManGuns.esp",
+   "041172"
   ],
   "parts": [
    [
@@ -949,8 +949,8 @@
   "item": "others-aer15-z1-aer15",
   "subject": "ELCAN SpecterDR",
   "gun": [
-   "AER15.esp",
-   "000172"
+   "IronManGuns.esp",
+   "041172"
   ],
   "parts": [
    [
@@ -967,17 +967,17 @@
   "item": "others-keltec-m43-dakm43",
   "subject": "Aimpoint T-1 M2, Surefire SOCOM-556 RC2",
   "gun": [
-   "DakM43.esp",
-   "000004"
+   "IronManGuns.esp",
+   "0AD004"
   ],
   "parts": [
    [
-    "DakM43.esp",
-    "000003"
+    "IronManGuns.esp",
+    "0AD003"
    ],
    [
-    "DakM43.esp",
-    "000042"
+    "IronManGuns.esp",
+    "0AD042"
    ],
    [
     "IronManSharedOthers.esp",
@@ -998,17 +998,17 @@
   "item": "others-keltec-m43-dakm43",
   "subject": "ELCAN SpecterDR, Fortis RED MOD 2",
   "gun": [
-   "DakM43.esp",
-   "000004"
+   "IronManGuns.esp",
+   "0AD004"
   ],
   "parts": [
    [
-    "DakM43.esp",
-    "000003"
+    "IronManGuns.esp",
+    "0AD003"
    ],
    [
-    "DakM43.esp",
-    "000042"
+    "IronManGuns.esp",
+    "0AD042"
    ],
    [
     "IronManSharedOthers.esp",
@@ -1028,8 +1028,8 @@
   "item": "others-ai-ax50-ax50",
   "subject": "Leupold DeltaPoint",
   "gun": [
-   "AX50.esp",
-   "000F99"
+   "IronManGuns.esp",
+   "04AF99"
   ],
   "parts": [
    [
@@ -1047,8 +1047,8 @@
   "item": "others-ai-ax50-ax50",
   "subject": "Hensoldt FF 4-16x56",
   "gun": [
-   "AX50.esp",
-   "000F99"
+   "IronManGuns.esp",
+   "04AF99"
   ],
   "parts": [
    [
@@ -1065,13 +1065,13 @@
   "item": "others-mcmillan-cs5-mcmillancs5",
   "subject": "Aimpoint T-1 M2, SilencerCo Hybrid 46",
   "gun": [
-   "McMillanCS5.esp",
-   "000FA8"
+   "IronManGuns.esp",
+   "119FA8"
   ],
   "parts": [
    [
-    "McMillanCS5.esp",
-    "000FA3"
+    "IronManGuns.esp",
+    "119FA3"
    ],
    [
     "IronManSharedOthers.esp",
@@ -1092,13 +1092,13 @@
   "item": "others-mcmillan-cs5-mcmillancs5",
   "subject": "Hensoldt FF 4-16x56, DD Soundguard SG-30",
   "gun": [
-   "McMillanCS5.esp",
-   "000FA8"
+   "IronManGuns.esp",
+   "119FA8"
   ],
   "parts": [
    [
-    "McMillanCS5.esp",
-    "000FA3"
+    "IronManGuns.esp",
+    "119FA3"
    ],
    [
     "IronManSharedOthers.esp",
@@ -1118,8 +1118,8 @@
   "item": "others-eliminator-l96a1",
   "subject": "Leupold DeltaPoint",
   "gun": [
-   "L96A1.esp",
-   "00006E"
+   "IronManGuns.esp",
+   "0FF06E"
   ],
   "parts": [
    [
@@ -1137,8 +1137,8 @@
   "item": "others-eliminator-l96a1",
   "subject": "Hensoldt FF 4-16x56",
   "gun": [
-   "L96A1.esp",
-   "00006E"
+   "IronManGuns.esp",
+   "0FF06E"
   ],
   "parts": [
    [
@@ -1155,8 +1155,8 @@
   "item": "others-barrett-xm109-rytecamr",
   "subject": "Aimpoint T-1 M2",
   "gun": [
-   "RytecAMR.esp",
-   "000800"
+   "IronManGuns.esp",
+   "149800"
   ],
   "parts": [
    [
@@ -1174,8 +1174,8 @@
   "item": "others-barrett-xm109-rytecamr",
   "subject": "Hensoldt FF 4-16x56",
   "gun": [
-   "RytecAMR.esp",
-   "000800"
+   "IronManGuns.esp",
+   "149800"
   ],
   "parts": [
    [
@@ -1192,17 +1192,17 @@
   "item": "others-remington-700-remington700",
   "subject": "Hensoldt FF 4-16x56",
   "gun": [
-   "Remington700.esp",
-   "000F99"
+   "IronManGuns.esp",
+   "144F99"
   ],
   "parts": [
    [
-    "Remington700.esp",
-    "000FA4"
+    "IronManGuns.esp",
+    "144FA4"
    ],
    [
-    "Remington700.esp",
-    "0000A6"
+    "IronManGuns.esp",
+    "1440A6"
    ],
    [
     "IronManSharedOthers.esp",
@@ -1218,13 +1218,13 @@
   "item": "others-remington-700-remington700-2",
   "subject": "SilencerCo Hybrid 46",
   "gun": [
-   "Remington700.esp",
-   "000F99"
+   "IronManGuns.esp",
+   "144F99"
   ],
   "parts": [
    [
-    "Remington700.esp",
-    "00005B"
+    "IronManGuns.esp",
+    "14405B"
    ],
    [
     "IronManSharedOthers.esp",
@@ -1240,8 +1240,8 @@
   "item": "others-desert-tech-srs-escape-from-boston-srsa2",
   "subject": "Vortex Razor HD Gen III",
   "gun": [
-   "Escape from Boston - SRSA2.esp",
-   "000F9A"
+   "IronManGuns.esp",
+   "0C7F9A"
   ],
   "parts": [
    [
@@ -1258,13 +1258,13 @@
   "item": "others-m1a-rifle-m1a",
   "subject": "SilencerCo Hybrid 46",
   "gun": [
-   "M1A.esp",
-   "000F9A"
+   "IronManGuns.esp",
+   "110F9A"
   ],
   "parts": [
    [
-    "M1A.esp",
-    "000004"
+    "IronManGuns.esp",
+    "110004"
    ],
    [
     "IronManSharedOthers.esp",
@@ -1280,13 +1280,13 @@
   "item": "others-m1a-rifle-m1a",
   "subject": "Hensoldt FF 4-16x56, DD Soundguard SG-30",
   "gun": [
-   "M1A.esp",
-   "000F9A"
+   "IronManGuns.esp",
+   "110F9A"
   ],
   "parts": [
    [
-    "M1A.esp",
-    "000004"
+    "IronManGuns.esp",
+    "110004"
    ],
    [
     "IronManSharedOthers.esp",
@@ -1306,13 +1306,13 @@
   "item": "others-tavor-x95-tavorx95",
   "subject": "Surefire SOCOM-556 RC2, Magpul RVG",
   "gun": [
-   "TavorX95.esp",
-   "000F9C"
+   "IronManGuns.esp",
+   "189F9C"
   ],
   "parts": [
    [
-    "TavorX95.esp",
-    "0000D0"
+    "IronManGuns.esp",
+    "1890D0"
    ],
    [
     "IronManSharedOthers.esp",
@@ -1332,13 +1332,13 @@
   "item": "others-steyr-aug-a1-aug-a1",
   "subject": "Surefire SOCOM-556 RC2",
   "gun": [
-   "AUG-A1.esp",
-   "000FAD"
+   "IronManGuns.esp",
+   "049FAD"
   ],
   "parts": [
    [
-    "AUG-A1.esp",
-    "000F9A"
+    "IronManGuns.esp",
+    "049F9A"
    ],
    [
     "IronManSharedOthers.esp",
@@ -1354,13 +1354,13 @@
   "item": "others-fn-scar-sc-escape-from-boston-fn-scar-l",
   "subject": "SilencerCo Hybrid 46",
   "gun": [
-   "Escape from Boston - FN SCAR-L.esp",
-   "000166"
+   "IronManGuns.esp",
+   "0C1166"
   ],
   "parts": [
    [
-    "Escape from Boston - FN SCAR-L.esp",
-    "00014A"
+    "IronManGuns.esp",
+    "0C114A"
    ],
    [
     "IronManSharedOthers.esp",
@@ -1376,13 +1376,13 @@
   "item": "others-fn-fal-dakfal",
   "subject": "SilencerCo Hybrid 46",
   "gun": [
-   "DakFAL.esp",
-   "000006"
+   "IronManGuns.esp",
+   "0A6006"
   ],
   "parts": [
    [
-    "DakFAL.esp",
-    "000017"
+    "IronManGuns.esp",
+    "0A6017"
    ],
    [
     "IronManSharedOthers.esp",
@@ -1398,13 +1398,13 @@
   "item": "others-spas-12-combinedarmsnv",
   "subject": "FTAC Tridentcore",
   "gun": [
-   "CombinedArmsNV.esp",
-   "01E4B0"
+   "IronManGuns.esp",
+   "07B4B0"
   ],
   "parts": [
    [
-    "CombinedArmsNV.esp",
-    "0B2BF1"
+    "IronManGuns.esp",
+    "085BF1"
    ],
    [
     "IronManSharedOthers.esp",
@@ -1420,13 +1420,13 @@
   "item": "others-bravo-breacher-m590vv",
   "subject": "FTAC Tridentcore",
   "gun": [
-   "M590VV.esp",
-   "000021"
+   "IronManGuns.esp",
+   "115021"
   ],
   "parts": [
    [
-    "M590VV.esp",
-    "000813"
+    "IronManGuns.esp",
+    "115813"
    ],
    [
     "IronManSharedOthers.esp",
@@ -1442,13 +1442,13 @@
   "item": "others-hk-ump-hk_ump",
   "subject": "Magpul RVG",
   "gun": [
-   "HK_UMP.esp",
-   "000FCE"
+   "IronManGuns.esp",
+   "0ECFCE"
   ],
   "parts": [
    [
-    "HK_UMP.esp",
-    "000FA3"
+    "IronManGuns.esp",
+    "0ECFA3"
    ],
    [
     "IronManSharedOthers.esp",
@@ -1464,13 +1464,13 @@
   "item": "others-hk-mp5-hk_mp5",
   "subject": "Magpul RVG",
   "gun": [
-   "HK_MP5.esp",
-   "000F99"
+   "IronManGuns.esp",
+   "0EBF99"
   ],
   "parts": [
    [
-    "HK_MP5.esp",
-    "00082D"
+    "IronManGuns.esp",
+    "0EB82D"
    ],
    [
     "IronManSharedOthers.esp",

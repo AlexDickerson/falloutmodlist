@@ -2,16 +2,16 @@
  {
   "key": "aac_honeybadger",
   "name": "AAC Honey Badger",
-  "plugin": "AAC_HoneyBadger.esp",
-  "id": "000FD7",
+  "plugin": "IronManGuns.esp",
+  "id": "03FFD7",
   "first": [
    [
-    "AAC_HoneyBadger.esp",
-    "000FA8"
+    "IronManGuns.esp",
+    "03FFA8"
    ],
    [
-    "AAC_HoneyBadger.esp",
-    "000F9D"
+    "IronManGuns.esp",
+    "03FF9D"
    ]
   ],
   "parts": [
@@ -190,16 +190,16 @@
  {
   "key": "mwiim4",
   "name": "M4A1",
-  "plugin": "MWIIM4.esp",
-  "id": "000001",
+  "plugin": "IronManGuns.esp",
+  "id": "00F001",
   "first": [
    [
     "MWIIM4.esp",
     "0001EA"
    ],
    [
-    "MWIIM4.esp",
-    "00000A"
+    "IronManGuns.esp",
+    "00F00A"
    ]
   ],
   "parts": [
@@ -433,16 +433,16 @@
  {
   "key": "mwiiiacharlie",
   "name": "ACR",
-  "plugin": "MWIIIacharlie.esp",
-  "id": "000001",
+  "plugin": "IronManGuns.esp",
+  "id": "12B001",
   "first": [
    [
-    "MWIIIacharlie.esp",
-    "0000CD"
+    "IronManGuns.esp",
+    "12B0CD"
    ],
    [
-    "MWIIIacharlie.esp",
-    "00000A"
+    "IronManGuns.esp",
+    "12B00A"
    ]
   ],
   "parts": [
@@ -706,16 +706,16 @@
  {
   "key": "mwiistango25",
   "name": "SR-25",
-  "plugin": "MWIIstango25.esp",
-  "id": "000F99",
+  "plugin": "IronManGuns.esp",
+  "id": "12DF99",
   "first": [
    [
-    "MWIIstango25.esp",
-    "00082E"
+    "IronManGuns.esp",
+    "12D82E"
    ],
    [
-    "MWIIstango25.esp",
-    "000806"
+    "IronManGuns.esp",
+    "12D806"
    ]
   ],
   "parts": [
@@ -909,12 +909,12 @@
  {
   "key": "mwiistango25-raised",
   "name": "SR-25 with the raised guard",
-  "plugin": "MWIIstango25.esp",
-  "id": "000F99",
+  "plugin": "IronManGuns.esp",
+  "id": "12DF99",
   "first": [
    [
-    "MWIIstango25.esp",
-    "000835"
+    "IronManGuns.esp",
+    "12D835"
    ]
   ],
   "parts": [

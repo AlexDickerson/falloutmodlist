@@ -11,8 +11,8 @@ from checks import HEAVY, M4, MEDIUM, RIFLE_AMMO, SHOOTER, Wrong, check
 from pictures import fit
 from session import OPEN, CantTell
 
-MIER, CELLS = ("MIER.esp", "000F99"), ("Fallout4.esm", "0C1897")
-PLASMA_BARREL = "MIER.esp", "000877"      # the default laser barrel takes the physical damage away
+MIER, CELLS = ("IronManGuns.esp", "11CF99"), ("Fallout4.esm", "0C1897")
+PLASMA_BARREL = "IronManGuns.esp", "11C877"      # the default laser barrel takes the physical damage away
 LOG = "DamageThreshold-hits.tsv"
 STEP = "hit kind raw resistance used armor natural damage_mult threshold_mult reduction game_share rule_share per_second pellets".split()
 

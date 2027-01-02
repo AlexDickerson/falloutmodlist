@@ -12,7 +12,7 @@ from session import CantTell
 
 N, FIVE = 78, 53
 # The M9: a 10mm can get an automatic receiver, and then it is a primary.
-PISTOL, KNIFE, FRAG = ("combinedarmsnv.esp", "00A94A"), ("Fallout4.esm", "0913CA"), ("Fallout4.esm", "0EEBED")
+PISTOL, KNIFE, FRAG = ("ironmanguns.esp", "06A94A"), ("Fallout4.esm", "0913CA"), ("Fallout4.esm", "0EEBED")
 STIMPAK = ("Fallout4.esm", "023736")
 # Mouse counts a second, right and down.
 POINT = {"second primary": (0, -600), "sidearm": (520, -300), "melee weapon": (520, 300), "Stimpak": (0, 600), "grenade": (-520, 300), "first primary": (-520, -300)}

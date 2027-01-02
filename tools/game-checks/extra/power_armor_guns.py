@@ -14,8 +14,8 @@ MENUS.add("PowerArmorHUDMenu")      # the game keeps it open after someone has b
 # brought to the player. A new one gets a number that nothing tells.
 SUIT = "Fallout4.esm", "1E2343"
 POWER_ARMOR = "Fallout4.esm", "04D8A1"      # the keyword ArmorTypePower, on what one wears in a suit
-ZEKE, BAR = ("Fallout4.esm", "048622"), ("[BFV]M1918BAR.esp", "000F99")      # he wears a T-60
-PISTOL, LMG, MINIGUN = ("Fallout4.esm", "004822"), ("mwimgolf34.esp", "000F99"), ("Fallout4.esm", "01F669")
+ZEKE, BAR = ("Fallout4.esm", "048622"), ("IronManGuns.esp", "015F99")      # he wears a T-60
+PISTOL, LMG, MINIGUN = ("Fallout4.esm", "004822"), ("ironmanguns.esp", "12EF99"), ("Fallout4.esm", "01F669")
 
 
 def held(game):

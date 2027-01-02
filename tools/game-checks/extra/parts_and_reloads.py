@@ -15,15 +15,15 @@ from session import OPEN, CantTell
 sys.path.insert(0, str(Path(__file__).parent))
 from reload_key import nobody_near, spares_filled        # noqa: E402
 
-WHALEGUN, TINA = ("t6m_whalegun.esp", "000616"), ("t6m_357mag.esp", "00077B")
+WHALEGUN, TINA = ("ironmanguns.esp", "186616"), ("ironmanguns.esp", "18177B")
 # Barrels come in families, and a gun takes only one of them.
 WHALEGUN_BARRELS = [["0004B5", "0004B6", "0004B7", "0004B8", "0004B9", "0004BA", "0004BB", "000505"],
                     ["0005D7", "0005D8", "0005D9", "0005DA", "0005DB", "0005DC", "0005DD", "0005DE"],
                     ["00064A", "00064B", "00064C", "00064D", "00064E", "00064F", "000650", "000651"],
                     ["000D89", "000D8A", "000D8B", "000D8C", "000D8D", "000D8E", "000D8F", "000D90"]]
 TINA_BARRELS = [[f"{n:06X}" for n in range(0x78D, 0x7AB)]]
-SLUG_PART, SLUGS = ("Remington870.esp", "000BF1"), ("WeaponBalance.esp", "000901")
-M9 = "combinedarmsnv.esp", "00A94A"
+SLUG_PART, SLUGS = ("IronManGuns.esp", "010BF1"), ("IronManGuns.esp", "011901")
+M9 = "ironmanguns.esp", "06A94A"
 
 
 def only_one(game, gun):
@@ -137,7 +137,7 @@ def buckshot(game, kit):
     return against_armor(game, gun, game.form(*SHELLS), 10, 1, "A full blast from the Remington 870")
 
 
-@check("sg-slug", fault=wrong_item(SLUG_PART, ("Remington870.esp", "000BEE")))
+@check("sg-slug", fault=wrong_item(SLUG_PART, ("IronManGuns.esp", "010BEE")))
 def slug(game, kit):
     gun, slugs = game.form(*SHOTGUN), game.form(*SLUGS)
     only_one(game, gun)
@@ -186,7 +186,7 @@ reloads("tac-reload-g3-m9", ("HK G3", G3), ("Beretta M9", M9))
 reloads("tac-reload-mp5", ("HK MP5", MP5))
 
 
-P320 = "mwm19.esp", "000800"        # semi only in tools/attachment-pass/guns-modes.tsv. A receiver no longer changes a gun's modes
+P320 = "ironmanguns.esp", "12F800"        # semi only in tools/attachment-pass/guns-modes.tsv. A receiver no longer changes a gun's modes
 
 
 @check("recv-semi", fault=wrong_item(P320, M4), left="Read the message once: \"This gun has one fire mode\".")
